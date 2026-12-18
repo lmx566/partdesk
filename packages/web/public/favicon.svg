@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .pd-main { fill: #263C34; }
+    .pd-accent { fill: #B66A44; }
+    @media (prefers-color-scheme: dark) {
+      .pd-main { fill: #FAFBF8; }
+      .pd-accent { fill: #D4845A; }
+    }
+  </style>
+  <path class="pd-main" fill-rule="evenodd" clip-rule="evenodd" d="M4.5 27.5V10C4.5 6.96 6.96 4.5 10 4.5H22C25.04 4.5 27.5 6.96 27.5 10V16.6L24.5 19.6H10V27.5H4.5ZM10 10V14.4H21.2C21.64 14.4 22 14.04 22 13.6V10.8C22 10.36 21.64 10 21.2 10H10Z"/>
+  <path class="pd-accent" d="M12.8 22.3H27.5V24.7L24.7 27.5H12.8V22.3Z"/>
+</svg>

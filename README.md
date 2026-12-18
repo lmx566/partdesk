@@ -3,7 +3,10 @@
 </p>
 
 <h1 align="center">
-  <img src="docs/readme/logo.svg" width="38" align="top" alt="">&nbsp;PartDesk
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-dark.svg">
+    <img src="docs/readme/logo.svg" width="38" align="top" alt="">
+  </picture>&nbsp;PartDesk
 </h1>
 
 <p align="center">

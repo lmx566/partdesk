@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
-  Cpu,
   FileCheck2,
   Grid2x2,
   Moon,
@@ -21,6 +20,7 @@ import { QuickAddModal, type QuickAddTab } from './components/QuickAddModal';
 import { PartDetailDrawer } from './components/PartDetailDrawer';
 import { LabelPrintModal } from './components/LabelPrintModal';
 import { RemoteSolderPage } from './components/RemoteSolderPage';
+import { BrandMark } from './components/BrandMark';
 import { Toast, type ToastState } from './components/Toast';
 import type { PartDTO } from '@partdesk/shared';
 
@@ -142,10 +142,8 @@ export function App() {
         <div className="px-3.5 py-2.5 lg:py-3 flex items-center justify-between lg:flex-col lg:items-stretch gap-2.5">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center shrink-0">
-                <Cpu className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-semibold text-sm tracking-tight truncate">PartDesk</span>
+              <BrandMark className="w-6 h-6 shrink-0" />
+              <span className="font-semibold text-[15px] tracking-tight truncate">PartDesk</span>
             </div>
           </div>
 
