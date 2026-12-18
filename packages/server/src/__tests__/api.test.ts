@@ -1027,4 +1027,88 @@ describe('PartDesk API Integration', () => {
     expect(pLast.page).toBe(3);
     expect(pLast.items.length).toBe(1);
   });
+
+  it('matches branded semiconductor MPNs, ferrite beads, power inductors, and dual-row headers accurately', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: 'JSCO 1N4148W 贴片开关二极管', category: '二极管/LED', valueRaw: '100V 150mA', pkgRaw: 'SOD-123', qty: 20 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: 'SS8050LT1 双S大电流三极管', category: 'MOS/三极管', pkgRaw: 'SOT-23', qty: 20 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: 'SS34 肖特基二极管', category: '二极管/LED', valueRaw: '40V 3A', pkgRaw: 'SMA', qty: 10 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: 'MDD SS310 肖特基二极管', category: '二极管/LED', valueRaw: '100V/3A', pkgRaw: 'SMA', qty: 10 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: 'SMAJ58A TVS瞬变抑制二极管', category: '二极管/LED', valueRaw: '58V', pkgRaw: 'SMA', qty: 10 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: '风华 0805贴片磁珠 600R', category: '电感', valueRaw: '600Ω', pkgRaw: '0805', qty: 50 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: 'Sunlord 4020贴片功率电感 2.2uH', category: '电感', valueRaw: '2.2uH', pkgRaw: 'SMD-4020', qty: 5 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: 'Sunlord SWPA6045S330MT 绕线SMD功率电感', category: '电感', valueRaw: '33uH', pkgRaw: '6045', qty: 5 },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/parts',
+      payload: { name: '2*4P 双排母座', category: '接插件', valueRaw: '2*4P', pkgRaw: '2.54MM', qty: 10 },
+    });
+
+    const csv = [
+      'Name,Designator,Footprint,Quantity',
+      '1N4148W 续流二极管,D5,SOD-123F_L2.7-W1.6-LS3.8-RD,1',
+      'SS8050 NPN三极管,Q3,SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR,1',
+      'SS34 (USB防倒灌),D1,SMA_L4.3-W2.6-LS5.2-RD,1',
+      'SS310 (100V 3A 肖特基),D6,SMA_L4.3-W2.7-LS5.1-RD,1',
+      'SMAJ58A (58V 400W 单向TVS),D7,SMA_L4.3-W2.7-LS5.1-RD,1',
+      '600R@100MHz 2A 磁珠,FB1,L0805,1',
+      '600Ω 0805 电阻,R99,R0805,1',
+      '2.2uH 2A 功率电感,L1,IND-SMD_L4.0-W4.0_NR4018T,1',
+      '33uH 1.45A 功率电感,L2,IND-SMD_L6.0-W6.0,1',
+      '2x4P 2.54mm排母座(插E07-M1101D-TH),J3,HDR-TH_8P-P2.54-V-M-R2-C4-S2.54,1',
+    ].join('\n');
+
+    const bom = (
+      await app.inject({
+        method: 'POST',
+        url: '/api/v1/bom/import',
+        payload: { filename: 'arrived_parts_regression.csv', csvText: csv, boardQty: 1 },
+      })
+    ).json();
+
+    const byDes = (d: string) => bom.items.find((i: any) => i.designators === d);
+    expect(byDes('D5').matchedPart?.name).toContain('1N4148W');
+    expect(byDes('Q3').matchedPart?.name).toContain('SS8050LT1');
+    expect(byDes('D1').matchedPart?.name).toContain('SS34');
+    expect(byDes('D6').matchedPart?.name).toContain('SS310');
+    expect(byDes('D7').matchedPart?.name).toContain('SMAJ58A');
+    expect(byDes('FB1').matchedPart?.name).toContain('磁珠');
+    // Ordinary 600Ω resistor MUST NOT match 600R ferrite bead!
+    expect(byDes('R99').matchType).toBe('missing');
+    expect(byDes('L1').matchedPart?.name).toContain('2.2uH');
+    expect(byDes('L2').matchedPart?.name).toContain('SWPA6045S330MT');
+    // 2x4P header recommends 2*4P 双排母座 as candidate
+    expect(byDes('J3').candidates.length).toBeGreaterThan(0);
+  });
 });

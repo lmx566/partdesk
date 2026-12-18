@@ -133,9 +133,19 @@ export function normalizeEngineeringValue(
   const isCapHint = categoryHint === '电容';
   const isResHint = categoryHint === '电阻';
   const isIndHint = categoryHint === '电感';
+  const isNonPassiveHint =
+    categoryHint === '二极管/LED' ||
+    categoryHint === 'MOS/三极管' ||
+    categoryHint === '芯片 IC' ||
+    categoryHint === '接插件' ||
+    categoryHint === '模块';
+
+  if (isNonPassiveHint) {
+    return { valueNorm: null, valueUnit: 'NONE', aliases: [], display: input };
+  }
 
   // 1. Capacitance explicit units (pF / nF / uF)
-  const capMatch = normalizedText.match(/(?:^|[^\da-z])(\d+(?:\.\d+)?)\s*(pf|nf|uf)(?:$|[^a-z])/i);
+  const capMatch = normalizedText.match(/(?:^|[^\da-z])(\d+(?:\.\d+)?)\s*(pf|nf|uf)(?:$|[^a-z0-9])/i);
   if (capMatch) {
     const num = parseFloat(capMatch[1]);
     const unit = capMatch[2].toLowerCase();
@@ -150,7 +160,7 @@ export function normalizeEngineeringValue(
   }
 
   // 2. Inductance explicit units (nH / uH / mH)
-  const indMatch = normalizedText.match(/(?:^|[^\da-z])(\d+(?:\.\d+)?)\s*(nh|uh|mh)(?:$|[^a-z])/i);
+  const indMatch = normalizedText.match(/(?:^|[^\da-z])(\d+(?:\.\d+)?)\s*(nh|uh|mh)(?:$|[^a-z0-9])/i);
   if (indMatch) {
     const num = parseFloat(indMatch[1]);
     const unit = indMatch[2].toLowerCase();
@@ -164,8 +174,10 @@ export function normalizeEngineeringValue(
     };
   }
 
-  // 3. European / RKM notation: 4k7, 2R2, 0R1, 1M5, 100n, 4n7
-  const rkmCap = normalizedText.match(/(?:^|[^\da-z])(\d+)n(\d+)(?:$|[^a-z])/i);
+  // 3. European / RKM notation: 4k7, 2R2, 0R1, 1M5, 4n7
+  // Strictly limit fractional digits to 1..2 and require non-alphanumeric boundary so JEDEC MPNs
+  // like 1N4148W / 1N5822 / 2N7002 are NEVER mis-parsed as nanofarad capacitors!
+  const rkmCap = normalizedText.match(/(?:^|[^\da-z])(\d{1,3})n(\d{1,2})(?:$|[^a-z0-9])/i);
   if (rkmCap) {
     const nf = parseFloat(`${rkmCap[1]}.${rkmCap[2]}`);
     const pf = nf * 1_000;
@@ -177,7 +189,7 @@ export function normalizeEngineeringValue(
     };
   }
 
-  const rkmRes = normalizedText.match(/(?:^|[^\da-z])(\d+)([rkm])(\d+)(?:$|[^a-z])/i);
+  const rkmRes = normalizedText.match(/(?:^|[^\da-z])(\d{1,3})([rkm])(\d{1,2})(?:$|[^a-z0-9])/i);
   if (rkmRes) {
     const letter = rkmRes[2].toLowerCase();
     const num = parseFloat(`${rkmRes[1]}.${rkmRes[3]}`);
@@ -200,10 +212,10 @@ export function normalizeEngineeringValue(
     };
   }
 
-  // 4. Resistance explicit units: 10k, 4.7kohm, 100R, 0R, 1Mohm, 50mohm (milliohm!), 220ohm
+  // 4. Resistance explicit units: 10k, 4.7kohm, 100R, 0R, 1Mohm, 50mohm (milliohm!), 220ohm, 600R@100MHz
   // Note: strictly distinguish lowercase "mΩ / mohm" (milliohm = 0.001Ω) vs uppercase "MΩ / Mohm / M" (megaohm = 1,000,000Ω)
   const resMatch = normalizedText.match(
-    /(?:^|[^\da-z])(\d+(?:\.\d+)?)\s*(kohm|mohm|ohm|k|m|r)(?:$|[^a-z])/i
+    /(?:^|[^\da-z])(\d+(?:\.\d+)?)\s*(kohm|mohm|ohm|k|m|r)(?:$|[^a-z0-9])/i
   );
   if (resMatch) {
     const num = parseFloat(resMatch[1]);
@@ -235,8 +247,8 @@ export function normalizeEngineeringValue(
     }
   }
 
-  // 5. Shorthand "100n" (without F)
-  const shortNf = normalizedText.match(/(?:^|[^\da-z])(\d+(?:\.\d+)?)n(?:$|[^a-z])/i);
+  // 5. Shorthand "100n" (without F) — require non-alphanumeric trailing boundary so "1N4148W" never matches!
+  const shortNf = normalizedText.match(/(?:^|[^\da-z])(\d+(?:\.\d+)?)n(?:$|[^a-z0-9])/i);
   if (shortNf) {
     const pf = parseFloat(shortNf[1]) * 1_000;
     return {

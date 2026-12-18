@@ -67,7 +67,37 @@ export function normalizePackage(raw: string): string {
   const smDiode = input.match(/(?:^|[^A-Z0-9])(SMA|SMB|SMC|DO-214A[ABC]?)(?:$|[^A-Z0-9])/);
   if (smDiode) return smDiode[1];
 
-  // 8. Pin headers
+  // 8. SMD Power Inductors by XY pad footprint (e.g. IND-SMD_L4.0-W4.0_NR4018T <-> SMD-4020 -> IND-4X4,
+  //    IND-SMD_L6.0-W6.0 <-> SWPA6045 / 6045 -> IND-6X6)
+  const indLw = input.match(/IND-SMD_L(\d+(?:\.\d+)?)-W(\d+(?:\.\d+)?)/);
+  if (indLw) {
+    const l = Math.round(parseFloat(indLw[1]));
+    const w = Math.round(parseFloat(indLw[2]));
+    return `IND-${l}X${w}`;
+  }
+  const indCode = input.match(
+    /(?:^|[^A-Z0-9])(?:NR|SWPA|CD|SMD-?)?(3010|3012|3015|4012|4018|4020|4026|4030|5020|5030|5040|6020|6028|6045|8040)(?:$|[^0-9])/
+  );
+  if (indCode) {
+    const xy = parseInt(indCode[1].slice(0, 2), 10) / 10;
+    return `IND-${xy}X${xy}`;
+  }
+
+  // 9. SMD Crystal packages (e.g. CRYSTAL-SMD_4P-L3.2-W2.5 <-> 3225-4脚 -> XTAL-3225)
+  if (
+    (input.includes('CRYSTAL') && input.includes('L3.2') && input.includes('W2.5')) ||
+    /(?:^|[^0-9])3225(?:$|[^0-9])/.test(input)
+  ) {
+    return 'XTAL-3225';
+  }
+  if (
+    (input.includes('CRYSTAL') && input.includes('L5.0') && input.includes('W3.2')) ||
+    /(?:^|[^0-9])5032(?:$|[^0-9])/.test(input)
+  ) {
+    return 'XTAL-5032';
+  }
+
+  // 10. Pin headers
   if (/2\.54/.test(input) && /(HDR|HEADER|排针|排母|PIN)/.test(input)) {
     return 'HDR-2.54';
   }

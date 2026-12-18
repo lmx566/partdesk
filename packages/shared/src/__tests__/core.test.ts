@@ -96,6 +96,20 @@ describe('Package normalization', () => {
     expect(normalizePackage('SMD-5*5.4MM')).toBe('SMD-D5');
     expect(normalizePackage('USB-C-SMD_16P')).toBe('TYPE-C-16P');
     expect(normalizePackage('SMD-16P')).toBe('TYPE-C-16P');
+    expect(normalizePackage('IND-SMD_L4.0-W4.0_NR4018T')).toBe('IND-4X4');
+    expect(normalizePackage('SMD-4020')).toBe('IND-4X4');
+    expect(normalizePackage('IND-SMD_L6.0-W6.0')).toBe('IND-6X6');
+    expect(normalizePackage('6045')).toBe('IND-6X6');
+    expect(normalizePackage('CRYSTAL-SMD_4P-L3.2-W2.5-BL')).toBe('XTAL-3225');
+    expect(normalizePackage('3225-4脚')).toBe('XTAL-3225');
+  });
+
+  it('never mis-parses JEDEC semiconductor MPNs (1N4148W / 1N5822 / 2N7002) as nF capacitors', () => {
+    expect(normalizeEngineeringValue('1N4148W 续流二极管').valueUnit).toBe('NONE');
+    expect(normalizeEngineeringValue('1N5822').valueUnit).toBe('NONE');
+    expect(normalizeEngineeringValue('2N7002 MOSFET').valueUnit).toBe('NONE');
+    expect(normalizeEngineeringValue('100n').valueNorm).toBe(100_000);
+    expect(normalizeEngineeringValue('4n7').valueNorm).toBe(4_700);
   });
 });
 
