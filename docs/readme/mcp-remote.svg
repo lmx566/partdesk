@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="手机无线遥控焊接大屏 与 AI 画板 MCP 现货优先联动">
+  <title>手机无线遥控大屏 + AI 画板 MCP 现货联动</title>
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+    .mono { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace; }
+    .wave { stroke-dasharray: 5 5; animation: pd-w 1.2s linear infinite; }
+    @keyframes pd-w { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+    .dot { animation: pd-d 2s ease-in-out infinite; }
+    @keyframes pd-d { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  </style>
+  <defs>
+    <clipPath id="mr-clip"><rect width="1280" height="320" rx="20"/></clipPath>
+    <filter id="mr-sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#mr-clip)">
+    <rect width="1280" height="320" fill="#f8fafc"/>
+
+    <!-- LEFT CARD: Phone Wireless Remote -> Desktop 3D Screen -->
+    <g filter="url(#mr-sh)">
+      <rect x="24" y="22" width="604" height="276" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+    </g>
+    <rect x="46" y="42" width="96" height="24" rx="12" fill="#eff6ff"/>
+    <text x="94" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563eb">局域网 SSE 同步</text>
+    <text x="152" y="60" font-size="18.5" font-weight="800" fill="#0f172a">手机扫码遥控大屏焊接</text>
+
+    <!-- Phone mockup -->
+    <g transform="translate(52, 86)">
+      <rect x="0" y="0" width="136" height="192" rx="18" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+      <rect x="46" y="9" width="44" height="5" rx="2.5" fill="#334155"/>
+      <rect x="10" y="22" width="116" height="156" rx="10" fill="#1e293b"/>
+      <text x="68" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="#38bdf8" class="mono">C12 · C14 · C18</text>
+      <text x="68" y="56" text-anchor="middle" font-size="9" fill="#94a3b8">100nF · 0603</text>
+      <!-- Scan button -->
+      <rect x="20" y="68" width="96" height="26" rx="6" fill="#2563eb"/>
+      <text x="68" y="85" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">扫码亮板</text>
+      <!-- Soldered button -->
+      <rect x="20" y="102" width="96" height="26" rx="6" fill="#16a34a"/>
+      <text x="68" y="119" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">✓ 标记已焊</text>
+      <!-- Prev / Next -->
+      <rect x="20" y="136" width="44" height="24" rx="5" fill="#334155"/>
+      <text x="42" y="152" text-anchor="middle" font-size="9.5" fill="#e2e8f0">上一组</text>
+      <rect x="72" y="136" width="44" height="24" rx="5" fill="#334155"/>
+      <text x="94" y="152" text-anchor="middle" font-size="9.5" fill="#e2e8f0">下一组</text>
+    </g>
+
+    <!-- Wireless Sync Bridge -->
+    <g transform="translate(204, 152)">
+      <path d="M0 24h76" stroke="#2563eb" stroke-width="2.5" class="wave"/>
+      <path d="M68 17l9 7-9 7" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="8" y="-4" width="60" height="20" rx="10" fill="#dbeafe"/>
+      <text x="38" y="9.5" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8" class="mono">实时广播</text>
+      <text x="38" y="45" text-anchor="middle" font-size="10" fill="#64748b">无需装 App</text>
+    </g>
+
+    <!-- Desktop 3D Monitor mockup -->
+    <g transform="translate(294, 92)">
+      <rect x="0" y="0" width="308" height="168" rx="12" fill="#0f172a"/>
+      <rect x="12" y="12" width="284" height="144" rx="7" fill="#14532d"/>
+      <!-- Highlighted parts on screen -->
+      <rect x="34" y="34" width="48" height="48" rx="4" fill="#1e293b" stroke="#64748b"/>
+      <rect x="114" y="40" width="28" height="14" rx="2" fill="#22c55e" stroke="#bbf7d0"/>
+      <rect x="114" y="66" width="28" height="14" rx="2" fill="#22c55e" stroke="#bbf7d0"/>
+      <circle cx="212" cy="84" r="20" fill="#38bdf8" opacity="0.22"/>
+      <circle cx="212" cy="84" r="14" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+      <rect x="200" y="78" width="24" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="174" y="24" width="110" height="22" rx="11" fill="#0f172a" stroke="#38bdf8"/>
+      <text x="229" y="39" text-anchor="middle" font-size="10" font-weight="700" fill="#e0f2fe" class="mono">大屏即时高亮</text>
+      <!-- Monitor stand -->
+      <rect x="132" y="168" width="44" height="10" fill="#cbd5e1"/>
+      <rect x="112" y="178" width="84" height="6" rx="3" fill="#94a3b8"/>
+    </g>
+
+    <!-- RIGHT CARD: AI Agent / MCP Inventory Selection -->
+    <g filter="url(#mr-sh)">
+      <rect x="652" y="22" width="604" height="276" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+    </g>
+    <rect x="674" y="42" width="114" height="24" rx="12" fill="#f0fdf4"/>
+    <text x="731" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="#15803d" class="mono">MCP · /mcp</text>
+    <text x="798" y="60" font-size="18.5" font-weight="800" fill="#0f172a">AI 画板优先复用手头现货</text>
+
+    <!-- Terminal / MCP JSON-RPC Card -->
+    <g transform="translate(674, 86)">
+      <rect x="0" y="0" width="560" height="192" rx="12" fill="#0f172a"/>
+      <circle cx="18" cy="16" r="4" fill="#ef4444"/><circle cx="32" cy="16" r="4" fill="#f59e0b"/><circle cx="46" cy="16" r="4" fill="#22c55e"/>
+      <text x="64" y="20" font-size="11" fill="#94a3b8" class="mono">AI EDA Agent → PartDesk Streamable HTTP MCP</text>
+
+      <!-- Call line -->
+      <text x="18" y="48" font-size="12" fill="#38bdf8" class="mono">▶ tools/call  partdesk_check_bom</text>
+      <text x="34" y="68" font-size="11.5" fill="#94a3b8" class="mono">{ items: ["AMS1117-3.3", "22uF 0805", "10kΩ 0603"] }</text>
+
+      <!-- Response lines -->
+      <rect x="18" y="82" width="524" height="94" rx="8" fill="#1e293b"/>
+      <circle cx="32" cy="102" r="4" fill="#22c55e" class="dot"/>
+      <text x="44" y="106" font-size="12" fill="#e2e8f0" class="mono">✓ AMS1117-3.3  <tspan fill="#4ade80">现货 10</tspan>  <tspan fill="#93c5fd">C20628883</tspan>  (附引脚定义与避坑备注)</text>
+
+      <circle cx="32" cy="130" r="4" fill="#f59e0b"/>
+      <text x="44" y="134" font-size="12" fill="#e2e8f0" class="mono">↻ 22uF 0805    <tspan fill="#fbbf24">替代建议</tspan>  手头有 <tspan fill="#93c5fd">1206 22uF (C7432786 · 余8)</tspan></text>
+
+      <circle cx="32" cy="158" r="4" fill="#22c55e" class="dot"/>
+      <text x="44" y="162" font-size="12" fill="#e2e8f0" class="mono">✓ 10kΩ 0603    <tspan fill="#4ade80">现货 180</tspan> <tspan fill="#93c5fd">C25804</tspan>     → 画完一键 update-bom 同步</text>
+    </g>
+  </g>
+</svg>

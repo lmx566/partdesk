@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="PartDesk 个人电子元器件管理：手头有什么料一眼看清，焊板时放哪儿一扫亮板">
+  <title>PartDesk — 个人电子元器件库 · 多 BOM 智能配单 · 3D 焊接引导 · AI MCP 选型</title>
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+    .mono { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace; }
+    .c { transform-box: fill-box; transform-origin: center; }
+    .pulse { animation: pd-pulse 2.6s ease-out infinite both; }
+    @keyframes pd-pulse {
+      0% { opacity: 0.95; transform: scale(1); }
+      70% { opacity: 0; transform: scale(2.35); }
+      100% { opacity: 0; transform: scale(2.35); }
+    }
+    .glow { animation: pd-glow 2.6s ease-in-out infinite both; }
+    @keyframes pd-glow {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.75; }
+    }
+    .scan { animation: pd-scan 2.8s ease-in-out infinite both; }
+    @keyframes pd-scan {
+      0% { transform: translateY(0px); opacity: 0.25; }
+      12% { opacity: 1; }
+      50% { transform: translateY(66px); }
+      88% { opacity: 1; }
+      100% { transform: translateY(0px); opacity: 0.25; }
+    }
+    .blink { animation: pd-blink 2.2s ease-in-out infinite; }
+    @keyframes pd-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+  </style>
+  <defs>
+    <pattern id="dotgrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.15" fill="#0f172a" opacity="0.065"/>
+    </pattern>
+    <clipPath id="canvas-clip">
+      <rect width="1280" height="400" rx="24"/>
+    </clipPath>
+    <filter id="card-shadow" x="-18%" y="-18%" width="140%" height="148%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+    <filter id="soft-shadow" x="-15%" y="-15%" width="135%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+    <linearGradient id="pcb-green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#166534"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <linearGradient id="accent-blue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#canvas-clip)">
+    <!-- Canvas background -->
+    <rect width="1280" height="400" fill="#f6f7f9"/>
+    <rect width="1280" height="400" fill="url(#dotgrid)"/>
+
+    <!-- Subtle top-right ambient glow -->
+    <circle cx="1060" cy="170" r="240" fill="#2563eb" opacity="0.05"/>
+
+    <!-- Left typography block -->
+    <g transform="translate(76, 66)">
+      <!-- Eyebrow pill -->
+      <rect x="0" y="0" width="218" height="28" rx="14" fill="#dbeafe"/>
+      <circle cx="16" cy="14" r="4" fill="#2563eb" class="blink"/>
+      <text x="28" y="18.5" font-size="13" font-weight="700" fill="#1d4ed8">SELF-HOSTED · OPEN SOURCE</text>
+
+      <!-- Main Wordmark -->
+      <text x="-4" y="114" font-size="92" font-weight="800" fill="#0f172a" letter-spacing="-3">PartDesk</text>
+
+      <!-- Accent bar -->
+      <rect x="2" y="138" width="64" height="6" rx="3" fill="url(#accent-blue)"/>
+
+      <!-- Tagline -->
+      <text x="0" y="196" font-size="31" font-weight="800" fill="#0f172a">
+        手头有什么料<tspan fill="#2563eb">一眼看清</tspan>，焊板时<tspan fill="#16a34a">一扫亮板</tspan>
+      </text>
+
+      <!-- Subtitle -->
+      <text x="0" y="236" font-size="18.5" fill="#475569">
+        个人电子元器件库 · 多 BOM 智能配单 · 3D 焊接引导 · AI MCP 选型
+      </text>
+
+      <!-- Bottom mini feature pills -->
+      <g transform="translate(0, 260)" font-size="13" font-weight="600">
+        <rect x="0" y="0" width="114" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="57" y="18.5" text-anchor="middle" fill="#334155" class="mono">100nF = 104</text>
+
+        <rect x="124" y="0" width="126" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="187" y="18.5" text-anchor="middle" fill="#334155">Gerber + 真 3D</text>
+
+        <rect x="260" y="0" width="128" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="324" y="18.5" text-anchor="middle" fill="#334155">手机扫码遥控</text>
+
+        <rect x="398" y="0" width="128" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+        <text x="462" y="18.5" text-anchor="middle" fill="#334155">MCP / Skill 联动</text>
+      </g>
+    </g>
+
+    <!-- Right Composition: 3D PCB Dark Viewer Frame -->
+    <g filter="url(#card-shadow)">
+      <rect x="812" y="40" width="424" height="316" rx="20" fill="#0f172a"/>
+    </g>
+    <!-- Window header dots -->
+    <circle cx="834" cy="60" r="4.5" fill="#ef4444" opacity="0.85"/>
+    <circle cx="849" cy="60" r="4.5" fill="#f59e0b" opacity="0.85"/>
+    <circle cx="864" cy="60" r="4.5" fill="#22c55e" opacity="0.85"/>
+    <text x="882" y="64" font-size="11.5" fill="#94a3b8" class="mono">3D 焊接引导 · 顶层 70×52mm</text>
+
+    <!-- PCB Substrate -->
+    <rect x="836" y="78" width="376" height="256" rx="10" fill="url(#pcb-green)" stroke="#22c55e" stroke-opacity="0.35" stroke-width="1.2"/>
+
+    <!-- Mounting holes (Gold ENIG) -->
+    <g>
+      <circle cx="852" cy="94" r="7" fill="#d4af37"/><circle cx="852" cy="94" r="3.4" fill="#0f172a"/>
+      <circle cx="1196" cy="94" r="7" fill="#d4af37"/><circle cx="1196" cy="94" r="3.4" fill="#0f172a"/>
+      <circle cx="852" cy="318" r="7" fill="#d4af37"/><circle cx="852" cy="318" r="3.4" fill="#0f172a"/>
+      <circle cx="1196" cy="318" r="7" fill="#d4af37"/><circle cx="1196" cy="318" r="3.4" fill="#0f172a"/>
+    </g>
+
+    <!-- Copper traces & silkscreen -->
+    <g stroke="#22c55e" stroke-opacity="0.32" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M900 130h58l14 14h24"/>
+      <path d="M900 144h48l16 16h32"/>
+      <path d="M900 158h38l18 18h40"/>
+      <path d="M1070 176h46l18-18h34"/>
+      <path d="M1070 192h54l16 16h28"/>
+      <path d="M1032 232v34l18 18h54"/>
+      <path d="M940 270h62l14-14v-24"/>
+    </g>
+
+    <!-- Silkscreen brand box -->
+    <rect x="866" y="108" width="84" height="32" rx="2" fill="none" stroke="#e2e8f0" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="874" y="122" font-size="9" font-weight="700" fill="#e2e8f0" opacity="0.75" class="mono">PartDesk v1</text>
+    <text x="874" y="134" font-size="7.5" fill="#cbd5e1" opacity="0.6" class="mono">REV 2.1 · ENIG</text>
+
+    <!-- Main QFN MCU -->
+    <g transform="translate(996, 150)">
+      <rect x="0" y="0" width="72" height="72" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+      <circle cx="10" cy="10" r="2.6" fill="#e2e8f0" opacity="0.7"/>
+      <text x="36" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="#94a3b8" class="mono">MCU</text>
+      <!-- Gold QFN pins -->
+      <g fill="#d4af37">
+        <rect x="10" y="-6" width="4" height="6"/><rect x="20" y="-6" width="4" height="6"/><rect x="30" y="-6" width="4" height="6"/><rect x="40" y="-6" width="4" height="6"/><rect x="50" y="-6" width="4" height="6"/><rect x="60" y="-6" width="4" height="6"/>
+        <rect x="10" y="72" width="4" height="6"/><rect x="20" y="72" width="4" height="6"/><rect x="30" y="72" width="4" height="6"/><rect x="40" y="72" width="4" height="6"/><rect x="50" y="72" width="4" height="6"/><rect x="60" y="72" width="4" height="6"/>
+        <rect x="-6" y="10" width="6" height="4"/><rect x="-6" y="20" width="6" height="4"/><rect x="-6" y="30" width="6" height="4"/><rect x="-6" y="40" width="6" height="4"/><rect x="-6" y="50" width="6" height="4"/><rect x="-6" y="60" width="6" height="4"/>
+        <rect x="72" y="10" width="6" height="4"/><rect x="72" y="20" width="6" height="4"/><rect x="72" y="30" width="6" height="4"/><rect x="72" y="40" width="6" height="4"/><rect x="72" y="50" width="6" height="4"/><rect x="72" y="60" width="6" height="4"/>
+      </g>
+    </g>
+
+    <!-- Passive SMD parts (some soldered green, some active cyan-pulsing) -->
+    <!-- Soldered already (green check glow) -->
+    <g>
+      <rect x="1118" y="140" width="24" height="12" rx="2" fill="#22c55e" stroke="#bbf7d0" stroke-width="1"/>
+      <text x="1130" y="135" text-anchor="middle" font-size="8.5" fill="#bbf7d0" class="mono">R1✓</text>
+      <rect x="1118" y="168" width="24" height="12" rx="2" fill="#22c55e" stroke="#bbf7d0" stroke-width="1"/>
+      <text x="1130" y="163" text-anchor="middle" font-size="8.5" fill="#bbf7d0" class="mono">R2✓</text>
+      <rect x="1156" y="140" width="26" height="36" rx="3" fill="#334155" stroke="#64748b"/>
+      <circle cx="1169" cy="158" r="9" fill="#94a3b8"/>
+    </g>
+
+    <!-- Active Highlighted Target #1: C12 -->
+    <g>
+      <circle class="glow" cx="932" cy="212" r="18" fill="#38bdf8"/>
+      <circle class="pulse c" cx="932" cy="212" r="13" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+      <rect x="920" y="206" width="24" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="922" y="208" width="5" height="8" rx="1" fill="#ffffff"/>
+      <rect x="937" y="208" width="5" height="8" rx="1" fill="#ffffff"/>
+      <rect x="914" y="182" width="36" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+      <text x="932" y="193" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e0f2fe" class="mono">C12</text>
+    </g>
+
+    <!-- Active Highlighted Target #2: C14 -->
+    <g>
+      <circle class="glow" style="animation-delay:-0.9s" cx="1096" cy="266" r="18" fill="#38bdf8"/>
+      <circle class="pulse c" style="animation-delay:-0.9s" cx="1096" cy="266" r="13" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+      <rect x="1084" y="260" width="24" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="1086" y="262" width="5" height="8" rx="1" fill="#ffffff"/>
+      <rect x="1101" y="262" width="5" height="8" rx="1" fill="#ffffff"/>
+      <rect x="1078" y="236" width="36" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+      <text x="1096" y="247" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e0f2fe" class="mono">C14</text>
+    </g>
+
+    <!-- Active Highlighted Target #3: C18 -->
+    <g>
+      <circle class="glow" style="animation-delay:-1.7s" cx="1156" cy="266" r="18" fill="#38bdf8"/>
+      <circle class="pulse c" style="animation-delay:-1.7s" cx="1156" cy="266" r="13" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+      <rect x="1144" y="260" width="24" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="1146" y="262" width="5" height="8" rx="1" fill="#ffffff"/>
+      <rect x="1161" y="262" width="5" height="8" rx="1" fill="#ffffff"/>
+      <rect x="1138" y="236" width="36" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+      <text x="1156" y="247" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e0f2fe" class="mono">C18</text>
+    </g>
+
+    <!-- Top-right floating status badge -->
+    <g filter="url(#soft-shadow)">
+      <rect x="1014" y="54" width="204" height="30" rx="15" fill="#2563eb"/>
+      <text x="1116" y="73.5" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" class="mono">C12 C14 C18 · 3 处就绪</text>
+    </g>
+
+    <!-- Floating Tilted Thermal Label & Slot Card -->
+    <g transform="rotate(-6 790 250)">
+      <g filter="url(#card-shadow)">
+        <rect x="688" y="138" width="184" height="206" rx="13" fill="#ffffff" stroke="#e2e8f0"/>
+      </g>
+      <!-- Top slot header -->
+      <rect x="702" y="150" width="58" height="20" rx="5" fill="#eff6ff" stroke="#bfdbfe"/>
+      <text x="731" y="164" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8" class="mono">盒A · B2</text>
+      <text x="858" y="164" text-anchor="end" font-size="10.5" font-weight="700" fill="#16a34a" class="mono">余 140</text>
+      <path d="M688 180h184" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+
+      <!-- Crisp QR Code block -->
+      <g transform="translate(706, 192)">
+        <!-- Finder patterns -->
+        <rect x="0" y="0" width="20" height="20" rx="3" fill="#0f172a"/><rect x="4" y="4" width="12" height="12" rx="1.5" fill="#fff"/><rect x="7" y="7" width="6" height="6" fill="#0f172a"/>
+        <rect x="48" y="0" width="20" height="20" rx="3" fill="#0f172a"/><rect x="52" y="4" width="12" height="12" rx="1.5" fill="#fff"/><rect x="55" y="7" width="6" height="6" fill="#0f172a"/>
+        <rect x="0" y="48" width="20" height="20" rx="3" fill="#0f172a"/><rect x="4" y="52" width="12" height="12" rx="1.5" fill="#fff"/><rect x="7" y="55" width="6" height="6" fill="#0f172a"/>
+        <!-- Data modules -->
+        <g fill="#0f172a">
+          <rect x="26" y="4" width="6" height="6"/><rect x="36" y="4" width="6" height="6"/>
+          <rect x="26" y="14" width="6" height="6"/><rect x="32" y="20" width="6" height="6"/>
+          <rect x="4" y="26" width="6" height="6"/><rect x="14" y="26" width="6" height="6"/><rect x="26" y="26" width="6" height="6"/><rect x="40" y="26" width="6" height="6"/><rect x="54" y="26" width="6" height="6"/>
+          <rect x="10" y="34" width="6" height="6"/><rect x="22" y="36" width="6" height="6"/><rect x="34" y="34" width="6" height="6"/><rect x="48" y="34" width="6" height="6"/><rect x="60" y="36" width="6" height="6"/>
+          <rect x="26" y="48" width="6" height="6"/><rect x="38" y="48" width="6" height="6"/><rect x="50" y="48" width="6" height="6"/>
+          <rect x="32" y="58" width="6" height="6"/><rect x="44" y="58" width="6" height="6"/><rect x="58" y="58" width="6" height="6"/>
+        </g>
+        <!-- Scanner corner brackets -->
+        <path d="M-5 10V-4H9" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+        <path d="M73 10V-4H59" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+        <path d="M-5 58V72H9" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+        <path d="M73 58V72H59" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+        <!-- Animated scan laser -->
+        <rect class="scan" x="-3" y="0" width="74" height="2.8" rx="1.4" fill="#2563eb"/>
+      </g>
+
+      <!-- Mini storage grid beside QR -->
+      <g transform="translate(792, 194)">
+        <text x="0" y="10" font-size="9.5" font-weight="700" fill="#64748b">网格格位</text>
+        <rect x="0" y="17" width="18" height="16" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <rect x="22" y="17" width="18" height="16" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <rect x="44" y="17" width="18" height="16" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <rect x="0" y="37" width="18" height="16" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <rect x="22" y="37" width="18" height="16" rx="3" fill="#2563eb"/>
+        <rect x="44" y="37" width="18" height="16" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <text x="31" y="48.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" class="mono">B2</text>
+      </g>
+
+      <!-- Component Label Text -->
+      <text x="706" y="294" font-size="17" font-weight="800" fill="#0f172a" class="mono">100nF · 0603</text>
+      <text x="706" y="314" font-size="11.5" fill="#64748b" class="mono">C14663 · 0.1uF / 104</text>
+      <text x="706" y="332" font-size="11" fill="#94a3b8">贴片电容 · X7R 50V</text>
+    </g>
+  </g>
+</svg>

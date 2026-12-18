@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-label="PartDesk 三步闭环：随手入库、BOM 智能配单、3D 亮板焊接">
+  <title>PartDesk 三步闭环工作流</title>
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+    .mono { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace; }
+    .flow { stroke-dasharray: 7 7; animation: pd-flow 1.4s linear infinite; }
+    @keyframes pd-flow { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+    .ring { transform-box: fill-box; transform-origin: center; animation: pd-ring 2.4s ease-out infinite; }
+    @keyframes pd-ring { 0% { opacity: 0.9; transform: scale(1); } 75% { opacity: 0; transform: scale(2.1); } 100% { opacity: 0; transform: scale(2.1); } }
+    .scanbar { animation: pd-sbar 2.6s ease-in-out infinite; }
+    @keyframes pd-sbar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(42px); } }
+  </style>
+  <defs>
+    <clipPath id="wf-clip"><rect width="1280" height="340" rx="20"/></clipPath>
+    <filter id="wf-sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#wf-clip)">
+    <rect width="1280" height="340" fill="#f8fafc"/>
+
+    <!-- Animated connector arrows -->
+    <path d="M416 170h34" stroke="#2563eb" stroke-width="3" stroke-linecap="round" class="flow"/>
+    <path d="M443 163l9 7-9 7" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M846 170h34" stroke="#16a34a" stroke-width="3" stroke-linecap="round" class="flow"/>
+    <path d="M873 163l9 7-9 7" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- STEP 1: 随手入库与收纳 -->
+    <g filter="url(#wf-sh)">
+      <rect x="28" y="24" width="388" height="292" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+    </g>
+    <rect x="48" y="44" width="58" height="24" rx="12" fill="#eff6ff"/>
+    <text x="77" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#2563eb" class="mono">STEP 1</text>
+    <text x="116" y="62" font-size="19" font-weight="800" fill="#0f172a">多渠道秒入库</text>
+    <text x="48" y="88" font-size="13" fill="#64748b">扫码 / RTSP / AI 拍照 / 拼多多标题一键建档</text>
+
+    <!-- Visual panel 1 -->
+    <rect x="48" y="106" width="348" height="190" rx="10" fill="#f1f5f9" stroke="#e2e8f0"/>
+    <!-- Left mini scan box -->
+    <rect x="64" y="122" width="116" height="92" rx="8" fill="#0f172a"/>
+    <rect x="86" y="138" width="72" height="48" rx="4" fill="#1e293b" stroke="#475569"/>
+    <text x="122" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#e2e8f0" class="mono">C25804</text>
+    <rect class="scanbar" x="88" y="140" width="68" height="2.4" rx="1.2" fill="#38bdf8"/>
+    <text x="122" y="203" text-anchor="middle" font-size="10" fill="#94a3b8">扫码 / 拍照识别</text>
+
+    <!-- Right parsed fields -->
+    <g transform="translate(194, 122)">
+      <rect x="0" y="0" width="186" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="10" y="16" font-size="11" font-weight="700" fill="#0f172a">0603 电阻 10kΩ ±1%</text>
+      <rect x="0" y="32" width="88" height="24" rx="5" fill="#dbeafe"/>
+      <text x="44" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8" class="mono">10kΩ = 103</text>
+      <rect x="96" y="32" width="90" height="24" rx="5" fill="#dcfce7"/>
+      <text x="141" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">图 + PDF 规格书</text>
+      <rect x="0" y="64" width="186" height="28" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="10" y="82" font-size="11" fill="#475569">位置：<tspan font-weight="700" fill="#0f172a">1号快递盒 → 网格盒 A2</tspan></text>
+    </g>
+    <!-- Bottom channel tags -->
+    <g transform="translate(64, 228)" font-size="11" font-weight="600">
+      <rect x="0" y="0" width="66" height="24" rx="5" fill="#fff" stroke="#cbd5e1"/><text x="33" y="16" text-anchor="middle" fill="#475569">立创扫码</text>
+      <rect x="74" y="0" width="76" height="24" rx="5" fill="#fff" stroke="#cbd5e1"/><text x="112" y="16" text-anchor="middle" fill="#475569">拼多多/淘宝</text>
+      <rect x="158" y="0" width="72" height="24" rx="5" fill="#fff" stroke="#cbd5e1"/><text x="194" y="16" text-anchor="middle" fill="#475569">AI 识图</text>
+      <rect x="238" y="0" width="78" height="24" rx="5" fill="#fff" stroke="#cbd5e1"/><text x="277" y="16" text-anchor="middle" fill="#475569">热敏标签打印</text>
+    </g>
+    <text x="64" y="278" font-size="11.5" fill="#64748b">先扔快递盒直接用，有空在整理模式一键搬入网格盒</text>
+
+    <!-- STEP 2: 多 BOM 智能匹配 -->
+    <g filter="url(#wf-sh)">
+      <rect x="458" y="24" width="388" height="292" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+    </g>
+    <rect x="478" y="44" width="58" height="24" rx="12" fill="#eff6ff"/>
+    <text x="507" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#2563eb" class="mono">STEP 2</text>
+    <text x="546" y="62" font-size="19" font-weight="800" fill="#0f172a">BOM 4 级智能配单</text>
+    <text x="478" y="88" font-size="13" fill="#64748b">导入嘉立创 CSV/XLSX · 逐行扣库 · 缺料加购导出</text>
+
+    <!-- Visual panel 2: BOM rows -->
+    <rect x="478" y="106" width="348" height="190" rx="10" fill="#f1f5f9" stroke="#e2e8f0"/>
+    <!-- Row 1: Ready -->
+    <rect x="492" y="120" width="320" height="36" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="504" y="136" font-size="11.5" font-weight="700" fill="#0f172a" class="mono">100nF · C0603</text>
+    <text x="504" y="150" font-size="10" fill="#64748b">→ 匹配 0.1uF (104) · 盒A B2</text>
+    <rect x="752" y="128" width="50" height="20" rx="4" fill="#dcfce7"/>
+    <text x="777" y="142" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803d">就绪</text>
+
+    <!-- Row 2: Remembered -->
+    <rect x="492" y="164" width="320" height="36" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="504" y="180" font-size="11.5" font-weight="700" fill="#0f172a" class="mono">AMS1117-3.3</text>
+    <text x="504" y="194" font-size="10" fill="#64748b">→ 已记忆映射 · 1号快递盒 余 10</text>
+    <rect x="752" y="172" width="50" height="20" rx="4" fill="#dbeafe"/>
+    <text x="777" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">已出库</text>
+
+    <!-- Row 3: Missing + Cart -->
+    <rect x="492" y="208" width="320" height="36" rx="7" fill="#ffffff" stroke="#fecaca"/>
+    <text x="504" y="224" font-size="11.5" font-weight="700" fill="#0f172a" class="mono">W5500 · LQFP-48</text>
+    <text x="504" y="238" font-size="10" fill="#dc2626">库内无 · 缺 2 · ☑ 已加购物车</text>
+    <rect x="752" y="216" width="50" height="20" rx="4" fill="#fee2e2"/>
+    <text x="777" y="230" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dc2626">缺 2</text>
+
+    <!-- Bottom summary bar -->
+    <text x="494" y="274" font-size="11.5" fill="#475569">改版自动保留已出库进度 · 缺料支持立创 BOM 一键导出</text>
+
+    <!-- STEP 3: 3D PCB 焊接引导 -->
+    <g filter="url(#wf-sh)">
+      <rect x="888" y="24" width="364" height="292" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
+    </g>
+    <rect x="908" y="44" width="58" height="24" rx="12" fill="#dcfce7"/>
+    <text x="937" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d" class="mono">STEP 3</text>
+    <text x="976" y="62" font-size="19" font-weight="800" fill="#0f172a">3D 亮板焊接</text>
+    <text x="908" y="88" font-size="13" fill="#64748b">Gerber + 坐标 + 真 3D OBJ · 扫码亮位号</text>
+
+    <!-- Visual panel 3: Mini 3D PCB -->
+    <rect x="908" y="106" width="324" height="190" rx="10" fill="#0f172a"/>
+    <rect x="926" y="124" width="288" height="122" rx="8" fill="#14532d" stroke="#22c55e" stroke-opacity="0.4"/>
+    <!-- Mounting holes -->
+    <circle cx="938" cy="136" r="4.5" fill="#d4af37"/><circle cx="938" cy="136" r="2" fill="#0f172a"/>
+    <circle cx="1202" cy="136" r="4.5" fill="#d4af37"/><circle cx="1202" cy="136" r="2" fill="#0f172a"/>
+    <circle cx="938" cy="234" r="4.5" fill="#d4af37"/><circle cx="938" cy="234" r="2" fill="#0f172a"/>
+    <circle cx="1202" cy="234" r="4.5" fill="#d4af37"/><circle cx="1202" cy="234" r="2" fill="#0f172a"/>
+    <!-- IC -->
+    <rect x="1044" y="158" width="46" height="46" rx="3" fill="#1e293b" stroke="#64748b"/>
+    <text x="1067" y="185" text-anchor="middle" font-size="9.5" fill="#94a3b8" class="mono">U1</text>
+    <!-- Soldered green parts -->
+    <rect x="968" y="152" width="18" height="9" rx="2" fill="#22c55e"/>
+    <rect x="968" y="172" width="18" height="9" rx="2" fill="#22c55e"/>
+    <!-- Active target with ring -->
+    <circle class="ring" cx="1146" cy="182" r="13" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+    <rect x="1136" y="177" width="20" height="10" rx="2" fill="#38bdf8"/>
+    <rect x="1128" y="152" width="36" height="15" rx="3" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="1146" y="163" text-anchor="middle" font-size="9" font-weight="700" fill="#e0f2fe" class="mono">R15</text>
+
+    <!-- Bottom bar in dark viewer -->
+    <text x="926" y="274" font-size="11.5" fill="#cbd5e1">顶/底层自动翻转 · 已焊变绿 · 进度持久化</text>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+services:
+  partdesk:
+    build: .
+    container_name: partdesk
+    ports:
+      - "18300:3000"
+      - "18343:3443"
+    environment:
+      - TZ=Asia/Shanghai
+      - HTTPS_PORT=3443
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
