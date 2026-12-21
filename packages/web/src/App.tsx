@@ -137,8 +137,8 @@ export function App() {
 
   return (
     <div className="flex flex-col lg:flex-row min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      {/* Sidebar (Desktop) / Compact Sticky Header (Mobile) */}
-      <aside className="sticky top-0 z-30 lg:static lg:w-52 shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col">
+      {/* Sidebar (Desktop: viewport-sticky) / Compact Sticky Header (Mobile) */}
+      <aside className="sticky top-0 z-30 lg:h-screen lg:w-52 lg:overflow-y-auto shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col">
         <div className="px-3.5 py-2.5 lg:py-3 flex items-center justify-between lg:flex-col lg:items-stretch gap-2.5">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
@@ -212,19 +212,13 @@ export function App() {
               </span>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border)]">
-            <button
-              onClick={() => setTab('settings')}
-              className="flex items-center gap-1.5 hover:text-[var(--fg)] cursor-pointer"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>系统设置</span>
-            </button>
+          <div className="pt-1.5 border-t border-[var(--border)]">
             <button
               onClick={() => themeMut.mutate(isDark ? 'light' : 'dark')}
-              className="p-1 rounded hover-surface hover:text-[var(--fg)] cursor-pointer"
+              className="w-full flex items-center justify-between py-1 rounded hover-surface hover:text-[var(--fg)] cursor-pointer transition"
               title="切换主题"
             >
+              <span>{isDark ? '深色模式' : '浅色模式'}</span>
               {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
           </div>
