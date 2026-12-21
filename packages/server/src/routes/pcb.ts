@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { ServerResponse } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
+import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import {
   detectEquivQuery,
@@ -15,14 +16,172 @@ import {
   type ValueUnit,
 } from '@partdesk/shared';
 import type { DbContext } from '../db/index.js';
-import { bomPcbAssets, bomProjects, parts } from '../db/schema.js';
+import { bomItems, bomPcbAssets, bomProjects, parts, stockLogs } from '../db/schema.js';
 import {
   classifyPcbFile,
   extract3dModelUpload,
   parseCplFile,
   parseGerberZip,
 } from '../services/pcb-parser.js';
-import { buildProjectDetail } from './bom.js';
+import { buildProjectDetail, syncProjectStatus } from './bom.js';
+
+export interface PcbStockSyncResult {
+  issued: number;
+  reverted: number;
+  skippedUnmatched: number;
+  skippedOutOfStock: number;
+}
+
+/**
+ * Synchronize BOM item issuedQty & part inventory stock when designators are marked/unmarked soldered.
+ * - Avoids double-deduction when items were already manually issued before 3D soldering.
+ * - Supports multi-board projects cleanly (tracks per-board completed offset).
+ * - Never fails on unmatched or zero-stock parts; reports skipped counts instead.
+ */
+function syncSolderedStock(
+  ctx: DbContext,
+  projectId: string,
+  prevDesignators: string[],
+  nextDesignators: string[],
+  mode: 'toggle' | 'catchup'
+): PcbStockSyncResult {
+  const result: PcbStockSyncResult = {
+    issued: 0,
+    reverted: 0,
+    skippedUnmatched: 0,
+    skippedOutOfStock: 0,
+  };
+
+  const proj = ctx.db.select().from(bomProjects).where(eq(bomProjects.id, projectId)).get();
+  if (!proj) return result;
+
+  const prevSet = new Set(prevDesignators.map((s) => s.trim().toUpperCase()).filter(Boolean));
+  const nextSet = new Set(nextDesignators.map((s) => s.trim().toUpperCase()).filter(Boolean));
+  const items = ctx.db.select().from(bomItems).where(eq(bomItems.projectId, projectId)).all();
+  const now = Date.now();
+
+  const tx = ctx.sqlite.transaction(() => {
+    for (const item of items) {
+      const itemDes = Array.from(
+        new Set(
+          item.designators
+            .split(/[,，\s]+/)
+            .map((s) => s.trim().toUpperCase())
+            .filter(Boolean)
+        )
+      );
+      if (itemDes.length === 0) continue;
+
+      let prevCount = 0;
+      let nextCount = 0;
+      for (const d of itemDes) {
+        if (prevSet.has(d)) prevCount++;
+        if (nextSet.has(d)) nextCount++;
+      }
+
+      const addedCount = mode === 'catchup' ? nextCount : Math.max(0, nextCount - prevCount);
+      const removedCount = mode === 'toggle' ? Math.max(0, prevCount - nextCount) : 0;
+      if (addedCount === 0 && removedCount === 0) continue;
+
+      if (!item.matchedPartId) {
+        if (addedCount > 0) result.skippedUnmatched += addedCount;
+        continue;
+      }
+
+      const part = ctx.db.select().from(parts).where(eq(parts.id, item.matchedPartId)).get();
+      if (!part) continue;
+
+      const needQty = item.perBoard * proj.boardQty;
+
+      if (addedCount > 0) {
+        const remainingNeed = Math.max(0, needQty - item.issuedQty);
+        if (remainingNeed <= 0) continue;
+
+        let wantIssue = 0;
+        if (mode === 'catchup') {
+          const targetIssued = Math.min(needQty, nextCount);
+          wantIssue = Math.max(0, targetIssued - item.issuedQty);
+        } else {
+          const boardOffset =
+            proj.boardQty > 1 && item.perBoard > 0 && item.issuedQty >= item.perBoard
+              ? Math.floor(item.issuedQty / item.perBoard) * item.perBoard
+              : 0;
+          const targetIssued = Math.min(needQty, boardOffset + nextCount);
+          wantIssue = Math.max(0, Math.min(remainingNeed, targetIssued - item.issuedQty));
+        }
+
+        if (wantIssue <= 0) continue;
+        const actualIssue = Math.min(wantIssue, Math.max(0, part.qty));
+        if (actualIssue < wantIssue) {
+          result.skippedOutOfStock += wantIssue - actualIssue;
+        }
+        if (actualIssue > 0) {
+          const nextPartQty = part.qty - actualIssue;
+          const nextIssued = item.issuedQty + actualIssue;
+          ctx.db
+            .update(parts)
+            .set({ qty: nextPartQty, updatedAt: now })
+            .where(eq(parts.id, part.id))
+            .run();
+          ctx.db
+            .update(bomItems)
+            .set({ issuedQty: nextIssued, picked: nextIssued >= needQty ? 1 : item.picked })
+            .where(eq(bomItems.id, item.id))
+            .run();
+          ctx.db
+            .insert(stockLogs)
+            .values({
+              id: `log_${nanoid(10)}`,
+              partId: part.id,
+              delta: -actualIssue,
+              qtyAfter: nextPartQty,
+              reason: 'bom_deduct',
+              refId: projectId,
+              createdAt: now,
+            })
+            .run();
+          result.issued += actualIssue;
+        }
+      } else if (removedCount > 0) {
+        const actualRevert = Math.min(item.issuedQty, removedCount);
+        if (actualRevert > 0) {
+          const nextPartQty = part.qty + actualRevert;
+          const nextIssued = item.issuedQty - actualRevert;
+          ctx.db
+            .update(parts)
+            .set({ qty: nextPartQty, updatedAt: now })
+            .where(eq(parts.id, part.id))
+            .run();
+          ctx.db
+            .update(bomItems)
+            .set({ issuedQty: nextIssued, picked: nextIssued >= needQty ? 1 : 0 })
+            .where(eq(bomItems.id, item.id))
+            .run();
+          ctx.db
+            .insert(stockLogs)
+            .values({
+              id: `log_${nanoid(10)}`,
+              partId: part.id,
+              delta: actualRevert,
+              qtyAfter: nextPartQty,
+              reason: 'bom_revert',
+              refId: projectId,
+              createdAt: now,
+            })
+            .run();
+          result.reverted += actualRevert;
+        }
+      }
+    }
+
+    if (result.issued > 0 || result.reverted > 0) {
+      syncProjectStatus(ctx, projectId);
+    }
+  });
+  tx();
+
+  return result;
+}
 
 const DEFAULT_OFFSET: PcbModel3dOffset = {
   dx: 0,
@@ -626,6 +785,7 @@ export function registerPcbRoutes(app: FastifyInstance, ctx: DbContext) {
       bomItemId: z.string().optional(),
       designators: z.array(z.string()).optional(),
       soldered: z.boolean().optional(),
+      autoIssue: z.boolean().optional().default(true),
       side: z.enum(['top', 'bottom']).optional(),
       label: z.string().optional(),
     });
@@ -636,19 +796,25 @@ export function registerPcbRoutes(app: FastifyInstance, ctx: DbContext) {
 
     const d = parsed.data;
     let updatedAsset: BomPcbAssetDTO | null = null;
+    let stockSync: PcbStockSyncResult | undefined;
 
     if (d.action === 'solder' && d.designators && d.designators.length > 0 && d.soldered !== undefined) {
       const existing = ensureAssetRow(ctx, id);
-      const set = new Set(safeJson<string[]>(existing.solderedJson, []));
+      const prevList = safeJson<string[]>(existing.solderedJson, []);
+      const set = new Set(prevList);
       for (const des of d.designators.map((s) => s.trim()).filter(Boolean)) {
         if (d.soldered) set.add(des);
         else set.delete(des);
       }
+      const nextList = Array.from(set);
       ctx.db
         .update(bomPcbAssets)
-        .set({ solderedJson: JSON.stringify(Array.from(set)), updatedAt: Date.now() })
+        .set({ solderedJson: JSON.stringify(nextList), updatedAt: Date.now() })
         .where(eq(bomPcbAssets.projectId, id))
         .run();
+      if (d.autoIssue !== false) {
+        stockSync = syncSolderedStock(ctx, id, prevList, nextList, 'toggle');
+      }
       const row = ctx.db.select().from(bomPcbAssets).where(eq(bomPcbAssets.projectId, id)).get()!;
       updatedAsset = toAssetDto(row);
     }
@@ -661,9 +827,15 @@ export function registerPcbRoutes(app: FastifyInstance, ctx: DbContext) {
       side: d.side,
       label: d.label,
       ...(updatedAsset ? { solderedDesignators: updatedAsset.solderedDesignators } : {}),
+      ...(stockSync ? { stockSync } : {}),
     });
 
-    return { ok: true, receivers, ...(updatedAsset ? { asset: updatedAsset } : {}) };
+    return {
+      ok: true,
+      receivers,
+      ...(updatedAsset ? { asset: updatedAsset } : {}),
+      ...(stockSync ? { stockSync } : {}),
+    };
   });
 
   // Update PCB preferences (solderMask, thickness, model3dOffset) or soldered designators progress
@@ -691,6 +863,7 @@ export function registerPcbRoutes(app: FastifyInstance, ctx: DbContext) {
       solderedDesignators: z.array(z.string()).optional(),
       toggleDesignators: z.array(z.string()).optional(),
       soldered: z.boolean().optional(),
+      autoIssue: z.boolean().optional().default(true),
       clearSoldered: z.boolean().optional(),
     });
 
@@ -700,8 +873,10 @@ export function registerPcbRoutes(app: FastifyInstance, ctx: DbContext) {
     }
     const d = parsed.data;
     const existing = ensureAssetRow(ctx, id);
+    const prevSoldered = safeJson<string[]>(existing.solderedJson, []);
     const updates: Partial<typeof bomPcbAssets.$inferInsert> = { updatedAt: Date.now() };
     let solderedChanged = false;
+    let nextSoldered = prevSoldered;
 
     if (d.solderMask !== undefined) updates.solderMask = d.solderMask;
     if (d.thickness !== undefined) updates.thickness = d.thickness;
@@ -711,23 +886,32 @@ export function registerPcbRoutes(app: FastifyInstance, ctx: DbContext) {
     }
 
     if (d.clearSoldered) {
+      nextSoldered = [];
       updates.solderedJson = '[]';
       solderedChanged = true;
     } else if (d.solderedDesignators !== undefined) {
-      const uniq = Array.from(new Set(d.solderedDesignators.map((s) => s.trim()).filter(Boolean)));
-      updates.solderedJson = JSON.stringify(uniq);
+      nextSoldered = Array.from(new Set(d.solderedDesignators.map((s) => s.trim()).filter(Boolean)));
+      updates.solderedJson = JSON.stringify(nextSoldered);
       solderedChanged = true;
     } else if (d.toggleDesignators && d.toggleDesignators.length > 0 && d.soldered !== undefined) {
-      const set = new Set(safeJson<string[]>(existing.solderedJson, []));
+      const set = new Set(prevSoldered);
       for (const des of d.toggleDesignators.map((s) => s.trim()).filter(Boolean)) {
         if (d.soldered) set.add(des);
         else set.delete(des);
       }
-      updates.solderedJson = JSON.stringify(Array.from(set));
+      nextSoldered = Array.from(set);
+      updates.solderedJson = JSON.stringify(nextSoldered);
       solderedChanged = true;
     }
 
     ctx.db.update(bomPcbAssets).set(updates).where(eq(bomPcbAssets.projectId, id)).run();
+
+    // Auto-issue / auto-revert stock when soldering toggles (skip on clearSoldered to protect multi-board history)
+    let stockSync: PcbStockSyncResult | undefined;
+    if (solderedChanged && !d.clearSoldered && d.autoIssue !== false) {
+      stockSync = syncSolderedStock(ctx, id, prevSoldered, nextSoldered, 'toggle');
+    }
+
     const updated = ctx.db
       .select()
       .from(bomPcbAssets)
@@ -739,10 +923,24 @@ export function registerPcbRoutes(app: FastifyInstance, ctx: DbContext) {
       broadcastPcbEvent(id, {
         type: 'sync',
         solderedDesignators: dto.solderedDesignators,
+        ...(stockSync ? { stockSync } : {}),
       });
     }
 
-    return { asset: dto };
+    return { asset: dto, ...(stockSync ? { stockSync } : {}) };
+  });
+
+  // Catch-up sync: deduct stock for already-soldered designators that haven't been issued yet
+  app.post('/api/v1/bom/projects/:id/pcb/sync-issue', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const proj = ctx.db.select().from(bomProjects).where(eq(bomProjects.id, id)).get();
+    if (!proj) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'BOM 项目不存在' } });
+    }
+    const existing = ensureAssetRow(ctx, id);
+    const soldered = safeJson<string[]>(existing.solderedJson, []);
+    const stockSync = syncSolderedStock(ctx, id, [], soldered, 'catchup');
+    return { asset: toAssetDto(existing), stockSync };
   });
 
   // Delete PCB assets (all or selective: ?part=gerber|cpl|model3d)

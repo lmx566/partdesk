@@ -87,7 +87,7 @@ function deriveProjectStatus(
   return 'preparing';
 }
 
-function syncProjectStatus(ctx: DbContext, projectId: string): BomProjectStatus {
+export function syncProjectStatus(ctx: DbContext, projectId: string): BomProjectStatus {
   const proj = ctx.db.select().from(bomProjects).where(eq(bomProjects.id, projectId)).get();
   if (!proj) return 'preparing';
   const rows = ctx.db.select().from(bomItems).where(eq(bomItems.projectId, projectId)).all();

@@ -193,6 +193,13 @@ export function Pcb3dSolderView({ project, onIssueItem, onNotify }: Pcb3dSolderV
 
   const [groupMode, setGroupMode] = useState<'grouped' | 'single'>('grouped');
   const [displayMode, setDisplayMode] = useState<'all' | 'hide_done' | 'only_done'>('all');
+  const [autoIssue, setAutoIssue] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('partdesk_3d_auto_issue') !== '0';
+    } catch {
+      return true;
+    }
+  });
   const [boardSide, setBoardSide] = useState<'top' | 'bottom'>('top');
   const [projMode, setProjMode] = useState<'ortho' | 'persp'>('ortho');
   const [activeRowKey, setActiveRowKey] = useState<string | null>(null);
@@ -313,7 +320,45 @@ export function Pcb3dSolderView({ project, onIssueItem, onNotify }: Pcb3dSolderV
     },
     onSuccess: (res) => {
       qc.setQueryData(['bom-pcb', project.id], { asset: res.asset });
+      const sync = res.stockSync;
+      if (sync && (sync.issued > 0 || sync.reverted > 0)) {
+        qc.invalidateQueries({ queryKey: ['bom-project', project.id] });
+        qc.invalidateQueries({ queryKey: ['bom-projects'] });
+        qc.invalidateQueries({ queryKey: ['parts'] });
+        qc.invalidateQueries({ queryKey: ['stats'] });
+        qc.invalidateQueries({ queryKey: ['restock'] });
+        if (sync.issued > 0) {
+          const extra =
+            sync.skippedOutOfStock > 0 ? `（另有 ${sync.skippedOutOfStock} 个库存不足）` : '';
+          onNotify(`已自动出库 ${sync.issued} 个${extra}`);
+        } else if (sync.reverted > 0) {
+          onNotify(`已退回库存 ${sync.reverted} 个`);
+        }
+      } else if (sync && sync.skippedOutOfStock > 0) {
+        onNotify(`已标记焊接，但库内库存不足（缺 ${sync.skippedOutOfStock} 个未扣库）`, 'error');
+      }
     },
+  });
+
+  const syncIssueMut = useMutation({
+    mutationFn: () => api.syncBomPcbIssue(project.id),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['bom-project', project.id] });
+      qc.invalidateQueries({ queryKey: ['bom-projects'] });
+      qc.invalidateQueries({ queryKey: ['parts'] });
+      qc.invalidateQueries({ queryKey: ['stats'] });
+      qc.invalidateQueries({ queryKey: ['restock'] });
+      const { issued, skippedOutOfStock, skippedUnmatched } = res.stockSync;
+      if (issued > 0) {
+        const notes: string[] = [];
+        if (skippedOutOfStock > 0) notes.push(`${skippedOutOfStock} 个库存不足`);
+        if (skippedUnmatched > 0) notes.push(`${skippedUnmatched} 个未关联库存`);
+        onNotify(`补扣完成：已出库 ${issued} 个${notes.length ? `（${notes.join('，')}）` : ''}`);
+      } else {
+        onNotify('已焊器件均已出库或未关联可用库存');
+      }
+    },
+    onError: (e) => onNotify((e as Error).message, 'error'),
   });
 
   const deletePcbMut = useMutation({
@@ -708,6 +753,10 @@ export function Pcb3dSolderView({ project, onIssueItem, onNotify }: Pcb3dSolderV
               asset: { ...prev.asset, solderedDesignators: msg.solderedDesignators! },
             };
           });
+          qc.invalidateQueries({ queryKey: ['bom-project', project.id] });
+          qc.invalidateQueries({ queryKey: ['bom-projects'] });
+          qc.invalidateQueries({ queryKey: ['parts'] });
+          qc.invalidateQueries({ queryKey: ['stats'] });
           if (msg.type === 'solder' && msg.label) {
             onNotify(`手机同步：${msg.label}`);
           }
@@ -1548,9 +1597,35 @@ export function Pcb3dSolderView({ project, onIssueItem, onNotify }: Pcb3dSolderV
   const activeIdx = activeRow ? filteredRows.findIndex((r) => r.key === activeRow.key) : -1;
   const pct = totalDesignators > 0 ? Math.round((totalSolderedCount / totalDesignators) * 100) : 0;
 
+  // Count already-soldered matched designators that still have un-issued BOM quantity (for one-click catch-up)
+  const pendingSyncCount = useMemo(() => {
+    let cnt = 0;
+    for (const item of project.items) {
+      if (!item.matchedPartId || !item.matchedPart || item.matchedPart.qty <= 0) continue;
+      const itemDes = Array.from(
+        new Set(
+          item.designators
+            .split(/[,，\s]+/)
+            .map((s) => s.trim().toUpperCase())
+            .filter(Boolean)
+        )
+      );
+      let sCnt = 0;
+      for (const d of itemDes) {
+        if (solderedSet.has(d)) sCnt++;
+      }
+      const needQty = item.perBoard * project.boardQty;
+      const target = Math.min(needQty, sCnt);
+      if (target > item.issuedQty) {
+        cnt += Math.min(target - item.issuedQty, item.matchedPart.qty);
+      }
+    }
+    return cnt;
+  }, [project.items, project.boardQty, solderedSet]);
+
   const toggleDesignators = (desList: string[], soldered: boolean) => {
     if (!desList.length) return;
-    updatePcbMut.mutate({ toggleDesignators: desList, soldered });
+    updatePcbMut.mutate({ toggleDesignators: desList, soldered, autoIssue });
   };
 
   const handleMaskChange = (color: PcbSolderMaskColor) => {
@@ -1893,7 +1968,7 @@ export function Pcb3dSolderView({ project, onIssueItem, onNotify }: Pcb3dSolderV
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm('重置本项目全部焊接标记？')) {
+                      if (confirm('重置本项目全部焊接标记？（不会撤销已出库记录）')) {
                         updatePcbMut.mutate({ clearSoldered: true });
                       }
                     }}
@@ -1903,6 +1978,37 @@ export function Pcb3dSolderView({ project, onIssueItem, onNotify }: Pcb3dSolderV
                   </button>
                 )}
               </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <label className="inline-flex items-center gap-1.5 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={autoIssue}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setAutoIssue(next);
+                    try {
+                      localStorage.setItem('partdesk_3d_auto_issue', next ? '1' : '0');
+                    } catch {
+                      // ignore storage errors
+                    }
+                  }}
+                  className="accent-[var(--primary)] cursor-pointer"
+                />
+                <span>焊接自动出库</span>
+              </label>
+              {pendingSyncCount > 0 && (
+                <button
+                  type="button"
+                  disabled={syncIssueMut.isPending}
+                  onClick={() => syncIssueMut.mutate()}
+                  className="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-fg)] text-[11px] font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  title="把此前已标记焊接但尚未扣库的器件一次性补扣出库"
+                >
+                  {syncIssueMut.isPending ? '补扣中…' : `补扣已焊 (${pendingSyncCount})`}
+                </button>
+              )}
             </div>
 
             <div className="relative">

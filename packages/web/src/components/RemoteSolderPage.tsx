@@ -82,6 +82,15 @@ export function RemoteSolderPage({ projectId, onExit, onNotify }: RemoteSolderPa
       if (res.asset) {
         qc.setQueryData(['bom-pcb', projectId], { asset: res.asset });
       }
+      if (res.stockSync && (res.stockSync.issued > 0 || res.stockSync.reverted > 0)) {
+        qc.invalidateQueries({ queryKey: ['bom-project', projectId] });
+        qc.invalidateQueries({ queryKey: ['parts'] });
+        if (res.stockSync.issued > 0) {
+          onNotify(`已焊并自动出库 ${res.stockSync.issued} 个`);
+        } else if (res.stockSync.reverted > 0) {
+          onNotify(`已取消并退回库存 ${res.stockSync.reverted} 个`);
+        }
+      }
     },
     onError: (e) => onNotify((e as Error).message, 'error'),
   });

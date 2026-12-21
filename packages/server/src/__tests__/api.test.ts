@@ -1111,4 +1111,83 @@ describe('PartDesk API Integration', () => {
     // 2x4P header recommends 2*4P 双排母座 as candidate
     expect(byDes('J3').candidates.length).toBeGreaterThan(0);
   });
+
+  it('auto-issues and auto-reverts inventory stock when toggling 3D soldered designators and supports catch-up sync', async () => {
+    const rPart = (
+      await app.inject({
+        method: 'POST',
+        url: '/api/v1/parts',
+        payload: { name: '0603 10kΩ', category: '电阻', valueRaw: '10kΩ', pkgRaw: '0603', qty: 10 },
+      })
+    ).json();
+
+    const bom = (
+      await app.inject({
+        method: 'POST',
+        url: '/api/v1/bom/import',
+        payload: {
+          filename: 'auto_issue_3d.csv',
+          csvText: ['Name,Designator,Footprint,Quantity', '10kΩ,"R1,R2,R3",R0603,3'].join('\n'),
+          boardQty: 1,
+        },
+      })
+    ).json();
+
+    // 1. Mark R1 soldered -> auto-issues 1 (stock 10 -> 9, issuedQty = 1)
+    const s1 = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/bom/projects/${bom.id}/pcb`,
+      payload: { toggleDesignators: ['R1'], soldered: true },
+    });
+    expect(s1.statusCode).toBe(200);
+    expect(s1.json().stockSync.issued).toBe(1);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/parts/${rPart.id}` })).json().qty).toBe(9);
+
+    // 2. Mark R1 + R2 soldered -> only deducts R2 (1 more, no double-deduction on R1! stock 9 -> 8)
+    const s2 = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/bom/projects/${bom.id}/pcb`,
+      payload: { toggleDesignators: ['R1', 'R2'], soldered: true },
+    });
+    expect(s2.json().stockSync.issued).toBe(1);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/parts/${rPart.id}` })).json().qty).toBe(8);
+
+    // 3. Unmark R2 -> auto-reverts 1 (stock 8 -> 9)
+    const s3 = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/bom/projects/${bom.id}/pcb`,
+      payload: { toggleDesignators: ['R2'], soldered: false },
+    });
+    expect(s3.json().stockSync.reverted).toBe(1);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/parts/${rPart.id}` })).json().qty).toBe(9);
+
+    // 4. Mark R2 + R3 with autoIssue=false -> no stock deduction yet (still 9)
+    const s4 = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/bom/projects/${bom.id}/pcb`,
+      payload: { toggleDesignators: ['R2', 'R3'], soldered: true, autoIssue: false },
+    });
+    expect(s4.json().stockSync).toBeUndefined();
+    expect((await app.inject({ method: 'GET', url: `/api/v1/parts/${rPart.id}` })).json().qty).toBe(9);
+
+    // 5. Catch-up sync-issue -> deducts remaining 2 (R2 + R3, stock 9 -> 7, BOM status = completed)
+    const syncRes = await app.inject({
+      method: 'POST',
+      url: `/api/v1/bom/projects/${bom.id}/pcb/sync-issue`,
+    });
+    expect(syncRes.statusCode).toBe(200);
+    expect(syncRes.json().stockSync.issued).toBe(2);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/parts/${rPart.id}` })).json().qty).toBe(7);
+    const bomDetail = (await app.inject({ method: 'GET', url: `/api/v1/bom/projects/${bom.id}` })).json();
+    expect(bomDetail.status).toBe('completed');
+    expect(bomDetail.items[0].issuedQty).toBe(3);
+
+    // 6. clearSoldered preserves already-issued stock (stock remains 7)
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/bom/projects/${bom.id}/pcb`,
+      payload: { clearSoldered: true },
+    });
+    expect((await app.inject({ method: 'GET', url: `/api/v1/parts/${rPart.id}` })).json().qty).toBe(7);
+  });
 });

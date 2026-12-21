@@ -307,14 +307,25 @@ export const api = {
       bomItemId?: string;
       designators?: string[];
       soldered?: boolean;
+      autoIssue?: boolean;
       side?: 'top' | 'bottom';
       label?: string;
     }
   ) =>
-    request<{ ok: boolean; receivers: number; asset?: BomPcbAssetDTO }>(
-      `/api/v1/bom/projects/${projectId}/pcb/remote`,
-      { method: 'POST', body: JSON.stringify(payload) }
-    ),
+    request<{
+      ok: boolean;
+      receivers: number;
+      asset?: BomPcbAssetDTO;
+      stockSync?: {
+        issued: number;
+        reverted: number;
+        skippedUnmatched: number;
+        skippedOutOfStock: number;
+      };
+    }>(`/api/v1/bom/projects/${projectId}/pcb/remote`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   updateBomPcb: (
     projectId: string,
     payload: {
@@ -324,13 +335,32 @@ export const api = {
       solderedDesignators?: string[];
       toggleDesignators?: string[];
       soldered?: boolean;
+      autoIssue?: boolean;
       clearSoldered?: boolean;
     }
   ) =>
-    request<{ asset: BomPcbAssetDTO }>(`/api/v1/bom/projects/${projectId}/pcb`, {
+    request<{
+      asset: BomPcbAssetDTO;
+      stockSync?: {
+        issued: number;
+        reverted: number;
+        skippedUnmatched: number;
+        skippedOutOfStock: number;
+      };
+    }>(`/api/v1/bom/projects/${projectId}/pcb`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  syncBomPcbIssue: (projectId: string) =>
+    request<{
+      asset: BomPcbAssetDTO;
+      stockSync: {
+        issued: number;
+        reverted: number;
+        skippedUnmatched: number;
+        skippedOutOfStock: number;
+      };
+    }>(`/api/v1/bom/projects/${projectId}/pcb/sync-issue`, { method: 'POST' }),
   deleteBomPcb: (projectId: string, part?: 'gerber' | 'cpl' | 'model3d' | 'all') =>
     request<{ deleted: boolean; asset?: BomPcbAssetDTO | null }>(
       `/api/v1/bom/projects/${projectId}/pcb${part ? `?part=${part}` : ''}`,
