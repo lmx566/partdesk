@@ -2,6 +2,12 @@ node_modules
 **/node_modules
 **/dist
 data
+backups
+caddy_data
+caddy_config
+.env
+.env.local
+.deploy.env
 .git
 .DS_Store
 docs

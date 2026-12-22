@@ -26,6 +26,9 @@ ssh "$REMOTE" "mkdir -p '${NAS_DIR}/data'"
 
 rsync -avz --delete \
   --exclude 'data/' \
+  --exclude 'backups/' \
+  --exclude 'caddy_data/' \
+  --exclude 'caddy_config/' \
   --exclude 'node_modules/' \
   --exclude '**/node_modules/' \
   --exclude '**/dist/' \
