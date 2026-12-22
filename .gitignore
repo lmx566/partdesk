@@ -12,3 +12,4 @@ data/
 Caddyfile
 caddy_data/
 caddy_config/
+backups/
