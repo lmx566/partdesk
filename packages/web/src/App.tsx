@@ -4,6 +4,7 @@ import {
   Box,
   FileCheck2,
   Grid2x2,
+  LogOut,
   Moon,
   Plus,
   Settings,
@@ -20,6 +21,7 @@ import { QuickAddModal, type QuickAddTab } from './components/QuickAddModal';
 import { PartDetailDrawer } from './components/PartDetailDrawer';
 import { LabelPrintModal } from './components/LabelPrintModal';
 import { RemoteSolderPage } from './components/RemoteSolderPage';
+import { AuthGatePage } from './components/AuthGatePage';
 import { BrandMark } from './components/BrandMark';
 import { Toast, type ToastState } from './components/Toast';
 import type { PartDTO } from '@partdesk/shared';
@@ -48,11 +50,42 @@ export function App() {
   const [focusSearchSignal, setFocusSearchSignal] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
 
+  const {
+    data: authStatus,
+    isLoading: authLoading,
+    refetch: refetchAuth,
+  } = useQuery({
+    queryKey: ['auth-status'],
+    queryFn: () => api.getAuthStatus(),
+    staleTime: 0,
+    retry: false,
+  });
+
+  const isAuthed = Boolean(authStatus && (!authStatus.authEnabled || authStatus.authenticated));
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      qc.clear();
+      void refetchAuth();
+    };
+    window.addEventListener('partdesk:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('partdesk:unauthorized', onUnauthorized);
+  }, [qc, refetchAuth]);
+
   const { data: settingsRes } = useQuery({
     queryKey: ['settings'],
     queryFn: () => api.getSettings(),
+    enabled: isAuthed,
   });
   const settings = settingsRes?.settings;
+
+  const logoutMut = useMutation({
+    mutationFn: () => api.logout(),
+    onSuccess: () => {
+      qc.clear();
+      void refetchAuth();
+    },
+  });
 
   const themeMut = useMutation({
     mutationFn: (theme: 'light' | 'dark') => api.updateSettings({ theme }),
@@ -90,17 +123,39 @@ export function App() {
   const { data: stats } = useQuery({
     queryKey: ['stats'],
     queryFn: () => api.getStats(),
+    enabled: isAuthed,
   });
 
   const { data: containersRes } = useQuery({
     queryKey: ['containers'],
     queryFn: () => api.listContainers(),
+    enabled: isAuthed,
   });
   const containers = containersRes?.items ?? [];
 
   const notify = (message: string, tone: 'success' | 'error' = 'success') => {
     setToast({ message, tone });
   };
+
+  if (authLoading || !authStatus) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center text-xs text-[var(--muted)]">
+        正在检查安全会话...
+      </div>
+    );
+  }
+
+  if (authStatus.authEnabled && !authStatus.authenticated) {
+    return (
+      <AuthGatePage
+        initialized={authStatus.initialized}
+        onAuthenticated={() => {
+          qc.clear();
+          void refetchAuth();
+        }}
+      />
+    );
+  }
 
   const navItems: Array<{
     id: NavTab;
@@ -212,7 +267,7 @@ export function App() {
               </span>
             </div>
           </div>
-          <div className="pt-1.5 border-t border-[var(--border)]">
+          <div className="pt-1.5 border-t border-[var(--border)] space-y-0.5">
             <button
               onClick={() => themeMut.mutate(isDark ? 'light' : 'dark')}
               className="w-full flex items-center justify-between py-1 rounded hover-surface hover:text-[var(--fg)] cursor-pointer transition"
@@ -221,6 +276,17 @@ export function App() {
               <span>{isDark ? '深色模式' : '浅色模式'}</span>
               {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
+            {authStatus.authEnabled && authStatus.authenticated && (
+              <button
+                onClick={() => logoutMut.mutate()}
+                disabled={logoutMut.isPending}
+                className="w-full flex items-center justify-between py-1 rounded hover-surface hover:text-[var(--error)] cursor-pointer transition"
+                title="退出登录"
+              >
+                <span>退出登录</span>
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -252,7 +318,17 @@ export function App() {
         {tab === 'restock' && (
           <RestockPage onSelectPart={(id) => setSelectedPartId(id)} onNotify={notify} />
         )}
-        {tab === 'settings' && <SettingsPage containers={containers} onNotify={notify} />}
+        {tab === 'settings' && (
+          <SettingsPage
+            containers={containers}
+            authStatus={authStatus}
+            onLoggedOut={() => {
+              qc.clear();
+              void refetchAuth();
+            }}
+            onNotify={notify}
+          />
+        )}
       </main>
 
       {/* Modals & Drawers */}

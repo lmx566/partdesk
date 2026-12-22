@@ -16,7 +16,8 @@ description: >-
 This skill connects AI hardware design workflows (such as **嘉立创EDA / EasyEDA Pro CLI** `LCEDA-Pro`) directly to the user's live personal inventory in **PartDesk**.
 
 - **Default PartDesk URL**: `http://127.0.0.1:18300` (override via `PARTDESK_URL` env or `--url`)
-- **MCP Endpoint (for external MCP clients)**: `http://<YOUR_HOST>:18300/mcp`
+- **Authentication (when enabled)**: Set `PARTDESK_TOKEN=pd_...` env or pass `--token pd_...` (generate a `mcp`-scoped API Token in PartDesk Settings → 安全与访问控制)
+- **MCP Endpoint (for external MCP clients)**: `https://<YOUR_DOMAIN>/mcp` with header `Authorization: Bearer pd_...`
 - **CLI Script**: `scripts/partdesk.mjs` (zero external dependencies, requires Node.js 18+)
 
 ---

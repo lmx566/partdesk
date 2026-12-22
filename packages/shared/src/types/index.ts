@@ -345,3 +345,36 @@ export interface StorageUsageDTO {
   datasheetCount: number;
   datasheetBytes: number;
 }
+
+export type ApiTokenScope = 'read' | 'mcp' | 'admin';
+
+export interface AuthStatusDTO {
+  authEnabled: boolean;
+  initialized: boolean;
+  authenticated: boolean;
+  username?: string;
+  totpEnabled?: boolean;
+  sessionId?: string;
+  authMethod?: 'session' | 'token' | 'disabled';
+}
+
+export interface AuthSessionDTO {
+  id: string;
+  ip: string;
+  userAgent: string;
+  createdAt: number;
+  lastSeenAt: number;
+  expiresAt: number;
+  isCurrent: boolean;
+}
+
+export interface ApiTokenDTO {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  scope: ApiTokenScope;
+  lastUsedAt: number | null;
+  lastUsedIp: string;
+  expiresAt: number | null;
+  createdAt: number;
+}

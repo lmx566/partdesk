@@ -32,6 +32,39 @@ function maskKey(key: string): string {
   return `${s.slice(0, 4)}****${s.slice(-4)}`;
 }
 
+const RTSP_CRED_RE = /^(rtsps?:\/\/)([^:@/\s]+):([^@/\s]+)@(.*)$/i;
+
+export function maskRtspUrl(url: string): string {
+  const s = (url || '').trim();
+  if (!s) return '';
+  return s.replace(RTSP_CRED_RE, '$1$2:****@$4');
+}
+
+export function getRawRtspUrl(ctx: DbContext): string {
+  const row = ctx.db.select().from(appSettings).where(eq(appSettings.key, 'rtspUrl')).get();
+  if (!row) return '';
+  try {
+    const v = JSON.parse(row.valueJson);
+    return typeof v === 'string' ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+export function resolveRtspUrlInput(ctx: DbContext, incoming?: string): string {
+  const trimmed = (incoming || '').trim();
+  const saved = getRawRtspUrl(ctx).trim();
+  if (!trimmed) return saved;
+  const incMatch = trimmed.match(RTSP_CRED_RE);
+  if (incMatch && incMatch[3] === '****') {
+    const savedMatch = saved.match(RTSP_CRED_RE);
+    if (savedMatch && savedMatch[2] === incMatch[2]) {
+      return `${incMatch[1]}${incMatch[2]}:${savedMatch[3]}@${incMatch[4]}`;
+    }
+  }
+  return trimmed;
+}
+
 export function getRawAiConfig(ctx: DbContext): {
   enabled: boolean;
   baseUrl: string;
@@ -81,6 +114,7 @@ export function getSettings(ctx: DbContext): AppSettingsDTO {
   }
   return {
     ...merged,
+    rtspUrl: maskRtspUrl(merged.rtspUrl),
     aiHasApiKey: Boolean(rawApiKey.trim()),
     aiApiKeyMasked: maskKey(rawApiKey),
   };
@@ -115,6 +149,10 @@ export function updateSettings(
     for (const [key, value] of Object.entries(patch)) {
       if (value === undefined || SECRET_KEYS.has(key) || key === 'clearAiApiKey') continue;
       if (!(key in DEFAULT_SETTINGS)) continue;
+      if (key === 'rtspUrl' && typeof value === 'string') {
+        upsert('rtspUrl', value.trim() ? resolveRtspUrlInput(ctx, value) : '');
+        continue;
+      }
       upsert(key, value);
     }
   });

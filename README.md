@@ -206,19 +206,34 @@ NODE_ENV=production pnpm start
 
 ### 接入 AI 编程 / 画板助手（MCP）
 
-在支持 Streamable HTTP MCP 的客户端配置中加入以下服务即可让 AI 直接读取你的库存并协助选型：
+开启认证后，请先在 Web 界面 **「设置 → 安全与访问控制」** 创建一个 `MCP / Agent` 权限的 API Token（`pd_...`），并在 MCP 客户端配置中携带 `Authorization` 请求头：
 
 ```json
 {
   "mcpServers": {
     "partdesk": {
-      "url": "http://<你的IP>:18300/mcp"
+      "url": "https://<你的域名>/mcp",
+      "headers": {
+        "Authorization": "Bearer pd_你的API_Token"
+      }
     }
   }
 }
 ```
 
-也可以将仓库中的 [skills/partdesk-inventory](skills/partdesk-inventory/SKILL.md) 安装为 Agent Skill，并与嘉立创 EDA CLI 流程联动，实现「画板先查库存 → 优先放置手头 C 编号 → 改版一键更新 BOM」。
+也可以将仓库中的 [skills/partdesk-inventory](skills/partdesk-inventory/SKILL.md) 安装为 Agent Skill（配置 `PARTDESK_URL` 与 `PARTDESK_TOKEN` 环境变量），并与嘉立创 EDA CLI 流程联动，实现「画板先查库存 → 优先放置手头 C 编号 → 改版一键更新 BOM」。
+
+### 公网 HTTPS 安全部署（Caddy 自动证书）
+
+项目内置完整公网安全认证（`scrypt` 密码哈希、`HttpOnly + SameSite=Lax` 服务端会话、登录防爆破限流、CSRF 校验、可选 TOTP 2FA 两步验证与分级 API Token，覆盖所有 `/api/*`、`/uploads/*`、`/mcp` 与 RTSP 监控流）：
+
+```bash
+cp .env.example .env                # 设置 PARTDESK_DOMAIN=parts.example.com
+cp Caddyfile.example Caddyfile
+docker compose -f docker-compose.public.yml up -d --build
+```
+
+部署完成后打开 `https://<你的域名>`，按首次初始化向导创建管理员账号即可。
 
 ## 开发与项目结构
 
@@ -278,7 +293,13 @@ pnpm test          # 运行核心算法单元测试（shared）与全链路 API 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
 | `PORT` | `3000`（生产）/ `3001`（开发） | HTTP 监听端口 |
-| `HTTPS_PORT` | `3443`（Docker 默认启用） | 原生 HTTPS 监听端口，证书存于 `data/certs/` |
+| `HTTPS_PORT` | `3443`（Docker 默认启用） | 原生 HTTPS 监听端口，走 Caddy/Nginx 反代时设为 `0` |
+| `AUTH_ENABLED` | 生产 `true` / 开发 `false` | 全局认证开关；公网部署必须保持 `true` |
+| `TRUST_PROXY` | 生产 `true` / 开发 `false` | 反代后透传真实客户端 IP（用于防爆破限流）与 `https` 协议判断 |
+| `PARTDESK_ADMIN_USER` | 空 | 可选：首次启动自动初始化管理员用户名 |
+| `PARTDESK_ADMIN_PASSWORD` | 空 | 可选：首次启动自动初始化管理员密码（至少 8 位） |
+| `CORS_ORIGIN` | 空（同源） | 可选：逗号分隔的跨域白名单 |
+| `ENABLE_LAN_CA` | `false` | 是否允许 `/ca.crt` 下载局域网自签根证书 |
 | `DATA_DIR` | `./data` | SQLite 数据库、附件、PCB 资源与证书存储路径 |
 | `TZ` | `Asia/Shanghai` | 容器时区 |
 

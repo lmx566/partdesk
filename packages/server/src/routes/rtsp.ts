@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DbContext } from '../db/index.js';
-import { getSettings } from '../services/settings.js';
+import { getRawRtspUrl, getSettings, resolveRtspUrlInput } from '../services/settings.js';
 
 const testSchema = z.object({
   url: z.string().max(1024).optional(),
@@ -169,7 +169,7 @@ export function registerRtspRoutes(app: FastifyInstance, ctx: DbContext) {
     if (!parsed.success) {
       return reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: '参数无效' } });
     }
-    const rawUrl = parsed.data.url?.trim() || getSettings(ctx).rtspUrl;
+    const rawUrl = resolveRtspUrlInput(ctx, parsed.data.url);
     const url = validateRtspUrl(rawUrl);
     if (!url) {
       return reply.code(400).send({
@@ -193,8 +193,7 @@ export function registerRtspRoutes(app: FastifyInstance, ctx: DbContext) {
 
   // Single JPEG snapshot (uses saved rtspUrl)
   app.get('/api/v1/rtsp/snapshot.jpg', async (req, reply) => {
-    const settings = getSettings(ctx);
-    const url = validateRtspUrl(settings.rtspUrl);
+    const url = validateRtspUrl(getRawRtspUrl(ctx));
     if (!url) {
       return reply.code(400).send({
         error: { code: 'RTSP_NOT_CONFIGURED', message: '未配置有效的 RTSP 地址' },
@@ -225,7 +224,7 @@ export function registerRtspRoutes(app: FastifyInstance, ctx: DbContext) {
         error: { code: 'RTSP_DISABLED', message: '请先在设置中启用 RTSP 摄像机扫码' },
       });
     }
-    const url = validateRtspUrl(settings.rtspUrl);
+    const url = validateRtspUrl(getRawRtspUrl(ctx));
     if (!url) {
       return reply.code(400).send({
         error: { code: 'RTSP_NOT_CONFIGURED', message: '未配置有效的 RTSP 地址' },

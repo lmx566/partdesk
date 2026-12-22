@@ -7,7 +7,13 @@ services:
       - "18343:3443"
     environment:
       - TZ=Asia/Shanghai
-      - HTTPS_PORT=3443
+      - HTTPS_PORT=${HTTPS_PORT:-3443}
+      - AUTH_ENABLED=${AUTH_ENABLED:-true}
+      - TRUST_PROXY=${TRUST_PROXY:-true}
+      - ENABLE_LAN_CA=${ENABLE_LAN_CA:-false}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - PARTDESK_ADMIN_USER=${PARTDESK_ADMIN_USER:-}
+      - PARTDESK_ADMIN_PASSWORD=${PARTDESK_ADMIN_PASSWORD:-}
     volumes:
       - ./data:/app/data
     restart: unless-stopped

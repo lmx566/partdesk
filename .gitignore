@@ -9,3 +9,6 @@ data/
 .env
 .env.local
 .deploy.env
+Caddyfile
+caddy_data/
+caddy_config/

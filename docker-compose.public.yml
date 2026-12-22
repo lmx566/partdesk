@@ -1,0 +1,43 @@
+# 公网 HTTPS 一键部署示例（PartDesk + Caddy 自动申请 Let's Encrypt 证书）
+# 使用方式：
+#   1. 将域名 DNS A 记录指向本服务器公网 IP，开放 80 / 443 端口
+#   2. cp .env.example .env && 编辑 PARTDESK_DOMAIN=parts.example.com
+#   3. docker compose -f docker-compose.public.yml up -d --build
+#   4. 浏览器打开 https://parts.example.com 完成管理员密码初始化
+
+services:
+  partdesk:
+    build: .
+    container_name: partdesk
+    expose:
+      - "3000"
+    environment:
+      - TZ=Asia/Shanghai
+      - NODE_ENV=production
+      - PORT=3000
+      - HTTPS_PORT=0
+      - AUTH_ENABLED=true
+      - TRUST_PROXY=true
+      - ENABLE_LAN_CA=false
+      - PARTDESK_ADMIN_USER=${PARTDESK_ADMIN_USER:-}
+      - PARTDESK_ADMIN_PASSWORD=${PARTDESK_ADMIN_PASSWORD:-}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: partdesk-caddy
+    depends_on:
+      - partdesk
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - PARTDESK_DOMAIN=${PARTDESK_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy_data:/data
+      - ./caddy_config:/config
+    restart: unless-stopped

@@ -42,13 +42,12 @@ ssh "$REMOTE" "cd '${NAS_DIR}' && docker compose up -d --build --remove-orphans"
 
 echo "==> [3/3] 检查服务健康状态..."
 for i in {1..15}; do
-  if curl -fsS "http://${NAS_HOST}:${NAS_PORT}/api/v1/system/stats" >/dev/null 2>&1; then
+  if curl -fsS "http://${NAS_HOST}:${NAS_PORT}/api/v1/health" >/dev/null 2>&1; then
     echo ""
     echo "✅ 部署成功："
     echo "   HTTP : http://${NAS_HOST}:${NAS_PORT}"
-    if curl -kfsS "https://${NAS_HOST}:${NAS_HTTPS_PORT}/api/v1/system/stats" >/dev/null 2>&1; then
+    if curl -kfsS "https://${NAS_HOST}:${NAS_HTTPS_PORT}/api/v1/health" >/dev/null 2>&1; then
       echo "   HTTPS: https://${NAS_HOST}:${NAS_HTTPS_PORT}"
-      echo "   根证书: http://${NAS_HOST}:${NAS_PORT}/ca.crt"
     fi
     exit 0
   fi

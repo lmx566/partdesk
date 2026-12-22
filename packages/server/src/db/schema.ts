@@ -149,3 +149,53 @@ export const appSettings = sqliteTable('app_settings', {
   valueJson: text('value_json').notNull(),
   updatedAt: integer('updated_at').notNull(),
 });
+
+export const authUsers = sqliteTable('auth_users', {
+  id: text('id').primaryKey(),
+  username: text('username').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  totpSecret: text('totp_secret').notNull().default(''),
+  totpEnabled: integer('totp_enabled').notNull().default(0),
+  totpRecoveryHashesJson: text('totp_recovery_hashes_json').notNull().default('[]'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+export const authSessions = sqliteTable(
+  'auth_sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    userAgent: text('user_agent').notNull().default(''),
+    ip: text('ip').notNull().default(''),
+    createdAt: integer('created_at').notNull(),
+    lastSeenAt: integer('last_seen_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  (table) => [
+    index('idx_auth_sessions_user').on(table.userId),
+    index('idx_auth_sessions_expires').on(table.expiresAt),
+  ]
+);
+
+export const apiTokens = sqliteTable(
+  'api_tokens',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenPrefix: text('token_prefix').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    scope: text('scope').notNull().default('mcp'), // 'read' | 'mcp' | 'admin'
+    lastUsedAt: integer('last_used_at'),
+    lastUsedIp: text('last_used_ip').notNull().default(''),
+    expiresAt: integer('expires_at'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [index('idx_api_tokens_user').on(table.userId)]
+);

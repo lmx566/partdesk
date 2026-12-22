@@ -439,7 +439,7 @@ describe('PartDesk API Integration', () => {
     expect(saveRes.statusCode).toBe(200);
     const s = saveRes.json().settings;
     expect(s.rtspEnabled).toBe(true);
-    expect(s.rtspUrl).toBe('rtsp://admin:pass@192.168.124.200:554/stream1');
+    expect(s.rtspUrl).toBe('rtsp://admin:****@192.168.124.200:554/stream1');
   });
 
   it('supports editing containers, switching type/inbox, and reordering', async () => {

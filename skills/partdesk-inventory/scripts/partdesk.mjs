@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const DEFAULT_URL = process.env.PARTDESK_URL || 'http://127.0.0.1:18300';
+let AUTH_TOKEN = (process.env.PARTDESK_TOKEN || '').trim();
 
 function parseArgs(argv) {
   const positionals = [];
@@ -33,7 +34,11 @@ function parseArgs(argv) {
 
 async function apiFetch(baseUrl, endpoint, init = {}) {
   const url = `${baseUrl.replace(/\/+$/, '')}${endpoint}`;
-  const res = await fetch(url, init);
+  const headers = { ...(init.headers || {}) };
+  if (AUTH_TOKEN && !headers.Authorization && !headers.authorization) {
+    headers.Authorization = `Bearer ${AUTH_TOKEN}`;
+  }
+  const res = await fetch(url, { ...init, headers });
   const text = await res.text();
   let data;
   try {
@@ -117,8 +122,9 @@ Usage:
   node partdesk.mjs push-bom --name <projectName> --file <bom.csv|bom.xlsx|bom.json> [--version v1.0] [--boards 1] [--note ...]
   node partdesk.mjs update-bom --id <projectId> --file <bom.csv|bom.xlsx|bom.json> [--version v1.1] [--json '[...]']
 
-Global option:
-  --url <baseUrl>   Override PartDesk URL (default: env PARTDESK_URL or ${DEFAULT_URL})
+Global options:
+  --url <baseUrl>     Override PartDesk URL (default: env PARTDESK_URL or ${DEFAULT_URL})
+  --token <pd_...>    API Token for Bearer auth (default: env PARTDESK_TOKEN)
 `);
 }
 
@@ -126,6 +132,9 @@ async function main() {
   const { positionals, flags } = parseArgs(process.argv.slice(2));
   const cmd = positionals[0];
   const baseUrl = typeof flags.url === 'string' ? flags.url : DEFAULT_URL;
+  if (typeof flags.token === 'string' && flags.token.trim()) {
+    AUTH_TOKEN = flags.token.trim();
+  }
 
   if (!cmd || cmd === 'help' || flags.help) {
     printHelp();

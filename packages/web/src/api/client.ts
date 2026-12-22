@@ -1,7 +1,11 @@
 import type {
   AiParsedPartDTO,
   AiStockQueryResultDTO,
+  ApiTokenDTO,
+  ApiTokenScope,
   AppSettingsDTO,
+  AuthSessionDTO,
+  AuthStatusDTO,
   BomMappingDTO,
   BomPcbAssetDTO,
   BomProjectDetailDTO,
@@ -27,10 +31,14 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     headers['Content-Type'] = 'application/json';
   }
   const res = await fetch(url, {
+    credentials: 'same-origin',
     ...init,
     headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
   });
   if (!res.ok) {
+    if (res.status === 401 && !url.startsWith('/api/v1/auth/')) {
+      window.dispatchEvent(new CustomEvent('partdesk:unauthorized'));
+    }
     let msg = `请求失败 (${res.status})`;
     try {
       const err = await res.json();
@@ -479,5 +487,71 @@ export const api = {
     request<{ ok: boolean; latencyMs: number; snapshotDataUrl: string }>('/api/v1/rtsp/test', {
       method: 'POST',
       body: JSON.stringify(url ? { url } : {}),
+    }),
+
+  // Auth & Security
+  getAuthStatus: () => request<AuthStatusDTO>('/api/v1/auth/status'),
+  setupAdmin: (payload: { username: string; password: string }) =>
+    request<{ authenticated: boolean; username: string; totpEnabled: boolean }>(
+      '/api/v1/auth/setup',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+  login: (payload: {
+    username: string;
+    password: string;
+    totpCode?: string;
+    rememberMe?: boolean;
+  }) =>
+    request<{
+      authenticated: boolean;
+      requiresTotp?: boolean;
+      username?: string;
+      totpEnabled?: boolean;
+    }>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  logout: () => request<{ ok: boolean }>('/api/v1/auth/logout', { method: 'POST' }),
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    request<{ ok: boolean; revokedOthers: number }>('/api/v1/auth/password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listSessions: () => request<{ items: AuthSessionDTO[] }>('/api/v1/auth/sessions'),
+  revokeSession: (id: string) =>
+    request<{ ok: boolean }>(`/api/v1/auth/sessions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  revokeOtherSessions: () =>
+    request<{ ok: boolean; revoked: number }>('/api/v1/auth/sessions/revoke-others', {
+      method: 'POST',
+    }),
+  setupTotp: () =>
+    request<{ secret: string; otpauthUri: string }>('/api/v1/auth/totp/setup', {
+      method: 'POST',
+    }),
+  enableTotp: (payload: { password: string; code: string }) =>
+    request<{ enabled: boolean; recoveryCodes: string[] }>('/api/v1/auth/totp/enable', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  disableTotp: (payload: { password: string; code: string }) =>
+    request<{ enabled: boolean }>('/api/v1/auth/totp/disable', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listTokens: () => request<{ items: ApiTokenDTO[] }>('/api/v1/auth/tokens'),
+  createToken: (payload: {
+    name: string;
+    scope: ApiTokenScope;
+    expiresInDays?: number | null;
+  }) =>
+    request<{ token: string; item: ApiTokenDTO }>('/api/v1/auth/tokens', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteToken: (id: string) =>
+    request<{ deleted: boolean }>(`/api/v1/auth/tokens/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 };

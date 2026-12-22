@@ -4,9 +4,11 @@ import { Database, Download, Upload } from 'lucide-react';
 import {
   PURCHASE_CHANNELS,
   type AppSettingsDTO,
+  type AuthStatusDTO,
   type ContainerDTO,
 } from '@partdesk/shared';
 import { api } from '../api/client';
+import { SecuritySettingsCard } from '../components/SecuritySettingsCard';
 
 const AI_PRESETS = [
   { label: '通义千问 VL', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-vl-max' },
@@ -18,6 +20,8 @@ const AI_PRESETS = [
 
 interface SettingsPageProps {
   containers: ContainerDTO[];
+  authStatus?: AuthStatusDTO;
+  onLoggedOut?: () => void;
   onNotify: (msg: string, tone?: 'success' | 'error') => void;
 }
 
@@ -53,7 +57,12 @@ function Toggle({
   );
 }
 
-export function SettingsPage({ containers, onNotify }: SettingsPageProps) {
+export function SettingsPage({
+  containers,
+  authStatus,
+  onLoggedOut,
+  onNotify,
+}: SettingsPageProps) {
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -161,6 +170,15 @@ export function SettingsPage({ containers, onNotify }: SettingsPageProps) {
       <div className="pb-2 border-b border-[var(--border)]">
         <h1 className="text-base font-semibold">设置</h1>
       </div>
+
+      {/* Card 0: Auth, 2FA, API Tokens & Sessions */}
+      {authStatus && (
+        <SecuritySettingsCard
+          authStatus={authStatus}
+          onNotify={onNotify}
+          onLoggedOut={() => onLoggedOut?.()}
+        />
+      )}
 
       {/* Card 1: LCSC & Asset Downloads */}
       <div className="rounded bg-[var(--card)] border border-[var(--border)] divide-y divide-[var(--border)]">
