@@ -6,10 +6,37 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-const DEFAULT_URL = process.env.PARTDESK_URL || 'http://127.0.0.1:18300';
-let AUTH_TOKEN = (process.env.PARTDESK_TOKEN || '').trim();
+function loadLocalCredentials() {
+  const credPath = path.join(os.homedir(), '.config', 'partdesk', 'credentials.env');
+  const out = {};
+  try {
+    if (!fs.existsSync(credPath)) return out;
+    const lines = fs.readFileSync(credPath, 'utf8').split(/\r?\n/);
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      const k = line.slice(0, eq).trim().replace(/^export\s+/, '');
+      let v = line.slice(eq + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+        v = v.slice(1, -1);
+      }
+      out[k] = v;
+    }
+  } catch {
+    // ignore unreadable credential file
+  }
+  return out;
+}
+
+const LOCAL_CREDS = loadLocalCredentials();
+const DEFAULT_URL =
+  process.env.PARTDESK_URL || LOCAL_CREDS.PARTDESK_URL || 'http://127.0.0.1:18300';
+let AUTH_TOKEN = (process.env.PARTDESK_TOKEN || LOCAL_CREDS.PARTDESK_TOKEN || '').trim();
 
 function parseArgs(argv) {
   const positionals = [];
