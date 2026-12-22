@@ -86,6 +86,10 @@ export function isRequestSecure(req: FastifyRequest): boolean {
 }
 
 export function getClientIp(req: FastifyRequest): string {
+  const cfIp = req.headers['cf-connecting-ip'];
+  if (typeof cfIp === 'string' && cfIp.trim()) {
+    return cfIp.trim().slice(0, 64);
+  }
   return (req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 64);
 }
 
